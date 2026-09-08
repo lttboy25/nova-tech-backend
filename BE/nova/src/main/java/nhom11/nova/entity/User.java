@@ -1,4 +1,4 @@
-package nhom11.nova.model;
+package nhom11.nova.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -13,11 +13,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
-@Entity
-@NoArgsConstructor
+@Getter
+@Setter
 @AllArgsConstructor
-@Data
+@NoArgsConstructor
 @Builder
+
+@Entity
 @Table(name = "users")
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class User implements UserDetails {
@@ -51,11 +53,20 @@ public class User implements UserDetails {
     @Enumerated(EnumType.STRING)
     private UserRole role;
 
-    @Column(name = "create_at")
-    private LocalDateTime createAt;
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 
     @Column(name = "last_login")
     private LocalDateTime lastLogin;
+
+    @OneToMany(mappedBy = "user")
+    private List<Order> orders;
+
+    @OneToMany(mappedBy = "user")
+    private List<AuditLog> auditLogs;
+
+    @OneToOne(mappedBy = "user")
+    private Cart cart;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

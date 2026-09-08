@@ -1,13 +1,12 @@
-package nhom11.nova.entity;
+package nhom11.nova.enums;
 
 /**
  * nova
  * Author: Phi Hoàng
  * Date: 08/09/2026
  */
-
-public enum ProductStatus {
+public enum BrandStatus {
     ACTIVE,
     INACTIVE,
-    OUT_OF_STOCK
+    PENDING
 }

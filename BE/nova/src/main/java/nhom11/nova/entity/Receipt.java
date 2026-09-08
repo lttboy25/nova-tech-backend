@@ -3,6 +3,7 @@ package nhom11.nova.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /**
@@ -22,7 +23,12 @@ public class Receipt {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID receiptId;
-    private Double amount;
+
+    private BigDecimal amount;
+
     private String note;
-//    private Payment payment;
+
+    @OneToOne
+    @JoinColumn(name = "payment_id", unique = true)
+    private Payment payment;
 }

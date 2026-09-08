@@ -2,9 +2,11 @@ package nhom11.nova.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import nhom11.nova.enums.ProductStatus;
 
-import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,9 +32,10 @@ public class Product {
 
     private String description;
 
-    private Double price;
+    private BigDecimal price;
 
-    private Integer stock;
+    @Builder.Default
+    private Integer stock = 0;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -40,15 +43,44 @@ public class Product {
     @Enumerated(EnumType.STRING)
     private ProductStatus status;
 
-    @OneToMany(mappedBy = "product")
-    private List<ProductImage> images;
+    @Builder.Default
+    @OneToMany(
+            mappedBy = "product",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private List<ProductImage> images = new ArrayList<>();
 
-//    private Brand brand;
+    @ManyToOne
+    @JoinColumn(name = "brand_id")
+    private Brand brand;
 
-//    private Category category;
+    @ManyToOne
+    @JoinColumn(name = "category_id")
+    private Category category;
 
     @PrePersist
     protected void onCreate(){
         if(this.createdAt == null) this.createdAt = LocalDateTime.now();
+    }
+
+    public void updateStock(Integer quantity) {
+        if (quantity == null) {
+            throw new IllegalArgumentException("Quantity cannot be null");
+        }
+
+        if (stock + quantity < 0) {
+            throw new IllegalArgumentException("Stock cannot be negative");
+        }
+
+        this.stock += quantity;
+    }
+
+    public void activate() {
+        this.status = ProductStatus.ACTIVE;
+    }
+
+    public void deactivate() {
+        this.status = ProductStatus.INACTIVE;
     }
 }

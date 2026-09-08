@@ -27,9 +27,13 @@ public class ProductImage {
 
     private String publicId;
 
-    private boolean isPrimary;
+    private Boolean isPrimary;
 
     @ManyToOne
     @JoinColumn(name = "product_id")
     private Product product;
+
+    public void setPrimary() {
+        this.isPrimary = true;
+    }
 }
