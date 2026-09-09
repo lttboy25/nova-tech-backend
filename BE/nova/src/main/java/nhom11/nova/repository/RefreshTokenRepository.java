@@ -1,6 +1,6 @@
 package nhom11.nova.repository;
 
-import nhom11.nova.model.RefreshToken;
+import nhom11.nova.entity.RefreshToken;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

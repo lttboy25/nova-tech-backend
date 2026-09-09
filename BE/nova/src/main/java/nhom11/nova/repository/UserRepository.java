@@ -1,6 +1,6 @@
 package nhom11.nova.repository;
 
-import nhom11.nova.model.User;
+import nhom11.nova.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

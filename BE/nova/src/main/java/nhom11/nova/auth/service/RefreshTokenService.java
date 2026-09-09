@@ -2,8 +2,8 @@ package nhom11.nova.auth.service;
 
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.model.RefreshToken;
-import nhom11.nova.model.User;
+import nhom11.nova.entity.RefreshToken;
+import nhom11.nova.entity.User;
 import nhom11.nova.repository.RefreshTokenRepository;
 import org.springframework.stereotype.Service;
 
