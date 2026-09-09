@@ -1,18 +1,19 @@
-package nhom11.nova.model;
+package nhom11.nova.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
 
 @Entity
 @Table(name = "refresh_token")
-@Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-
 public class RefreshToken {
 
     @Id
@@ -23,7 +24,7 @@ public class RefreshToken {
     private String tokenId; // jti
 
     @Column(name = "user_id", nullable = false)
-    private Long userId;
+    private UUID userId;
 
     @Column(name = "expiry_time", nullable = false)
     private LocalDateTime expiryTime;

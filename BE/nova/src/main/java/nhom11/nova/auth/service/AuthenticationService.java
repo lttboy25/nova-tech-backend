@@ -7,7 +7,7 @@ import nhom11.nova.auth.dto.request.UserCreateRequest;
 import nhom11.nova.auth.dto.response.LoginResponse;
 import nhom11.nova.auth.dto.response.UserRespones;
 import nhom11.nova.enums.UserRole;
-import nhom11.nova.model.User;
+import nhom11.nova.entity.User;
 import nhom11.nova.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
