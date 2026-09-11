@@ -25,9 +25,15 @@ public class CartController {
         return ResponseEntity.ok(cartService.getCartByUserId(phone));
     }
 
-    @PostMapping("/product/{productId}")
+    @PutMapping("/product/{productId}")
     public ResponseEntity<?> addProductInCart(Principal principal, @PathVariable String productId){
         String phone = principal.getName();
         return ResponseEntity.ok(cartService.addProductInCart(phone,UUID.fromString(productId)));
+    }
+
+    @DeleteMapping("/product/{productId}")
+    public ResponseEntity<?> deleteProductInCart(Principal principal, @PathVariable String productId){
+        String phone = principal.getName();
+        return ResponseEntity.ok(cartService.deleteProductInCart(phone,UUID.fromString(productId)));
     }
 }

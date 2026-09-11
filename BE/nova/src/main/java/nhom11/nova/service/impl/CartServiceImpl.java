@@ -68,4 +68,42 @@ public class CartServiceImpl implements CartService {
 
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
+
+    @Override
+    public CartResponseDTO deleteProductInCart(String phone, UUID productId) {
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+phone));
+
+        CartItem cartItem = cart.getCartItems().stream()
+                        .filter(item -> item.getProduct().getProductId().equals(productId))
+                        .findFirst()
+                        .orElse(null);
+
+        if(cartItem!=null){
+            cart.removeItem(cartItem);
+        }
+
+        return cartMapper.toResponseDTO(cartRepository.save(cart));
+    }
+
+    @Override
+    public CartResponseDTO updateQuantityForCart(String phone, UUID cartItemId, Integer quantity) {
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+phone));
+
+        CartItem cartItem = cart.getCartItems().stream()
+                .filter(item -> item.getCartItemId().equals(cartItemId))
+                .findFirst()
+                .orElse(null);
+
+        if(cartItem!=null && cartItem.getProduct().getStock() >= cartItem.getQuantity() + quantity){
+            cartItem.setQuantity(quantity);
+        }
+
+        return cartMapper.toResponseDTO(cartRepository.save(cart));
+    }
 }

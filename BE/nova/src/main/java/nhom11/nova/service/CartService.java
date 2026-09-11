@@ -12,4 +12,6 @@ import java.util.UUID;
 public interface CartService {
     CartResponseDTO getCartByUserId(String phone);
     CartResponseDTO addProductInCart(String phone,UUID productId);
+    CartResponseDTO deleteProductInCart(String phone, UUID productId);
+    CartResponseDTO updateQuantityForCart(String phone, UUID cartItemId, Integer number);
 }
