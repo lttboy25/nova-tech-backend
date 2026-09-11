@@ -83,8 +83,8 @@ public class JwtService {
         return SignedJWT.parse(token).getJWTClaimsSet().getJWTID();
     }
 
-    public Long extractUserId(String token) throws ParseException {
-        return Long.parseLong(SignedJWT.parse(token).getJWTClaimsSet().getSubject());
+    public UUID extractUserId(String token) throws ParseException {
+        return UUID.fromString(SignedJWT.parse(token).getJWTClaimsSet().getSubject());
     }
 
     public boolean verifyToken(String token) throws ParseException, JOSEException {

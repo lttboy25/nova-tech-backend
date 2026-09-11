@@ -1,0 +1,14 @@
+package nhom11.nova.service;
+
+import nhom11.nova.dto.cart.CartResponseDTO;
+
+import java.util.UUID;
+
+/**
+ * nova
+ * Author: Phi Hoàng
+ * Date: 10/09/2026
+ */
+public interface CartService {
+    CartResponseDTO getCartByUserId(UUID userId);
+}
