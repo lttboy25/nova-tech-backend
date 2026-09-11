@@ -6,6 +6,7 @@ import nhom11.nova.auth.dto.request.RefreshTokenRequest;
 import nhom11.nova.auth.dto.request.UserCreateRequest;
 import nhom11.nova.auth.dto.response.LoginResponse;
 import nhom11.nova.auth.dto.response.UserRespones;
+import nhom11.nova.entity.Cart;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.entity.User;
 import nhom11.nova.repository.UserRepository;
@@ -40,6 +41,11 @@ public class AuthenticationService {
                 .password(encodedPassword)
                 .role(UserRole.CUSTOMER)
                 .build();
+
+        Cart newCart = Cart.builder()
+                .user(user)
+                .build();
+        user.setCart(newCart);
 
         userRepository.save(user);
 

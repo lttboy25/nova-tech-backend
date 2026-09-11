@@ -37,7 +37,8 @@ public class CartItem {
     private Product product;
 
     public void increaseQuantity() {
-        this.quantity++;
+        if(product.getStock() >= quantity+1)
+            this.quantity++;
     }
 
     public void decreaseQuantity() {

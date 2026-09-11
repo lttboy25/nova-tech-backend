@@ -10,5 +10,6 @@ import java.util.UUID;
  * Date: 10/09/2026
  */
 public interface CartService {
-    CartResponseDTO getCartByUserId(UUID userId);
+    CartResponseDTO getCartByUserId(String phone);
+    CartResponseDTO addProductInCart(String phone,UUID productId);
 }
