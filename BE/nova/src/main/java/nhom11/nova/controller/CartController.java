@@ -36,4 +36,10 @@ public class CartController {
         String phone = principal.getName();
         return ResponseEntity.ok(cartService.deleteProductInCart(phone,UUID.fromString(productId)));
     }
+
+    @PatchMapping()
+    public ResponseEntity<?> updateQuantityForCart(Principal principal, @RequestParam String cartItem, @RequestParam Integer quantity){
+        String phone = principal.getName();
+        return ResponseEntity.ok(cartService.updateQuantityForCart(phone, UUID.fromString(cartItem),quantity));
+    }
 }

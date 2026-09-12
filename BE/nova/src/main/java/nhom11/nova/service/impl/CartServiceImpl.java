@@ -101,7 +101,7 @@ public class CartServiceImpl implements CartService {
                 .orElse(null);
 
         if(cartItem!=null && cartItem.getProduct().getStock() >= cartItem.getQuantity() + quantity){
-            cartItem.setQuantity(quantity);
+            cartItem.setQuantity(cartItem.getQuantity() + quantity);
         }
 
         return cartMapper.toResponseDTO(cartRepository.save(cart));
