@@ -100,9 +100,17 @@ public class CartServiceImpl implements CartService {
                 .findFirst()
                 .orElse(null);
 
-        if(cartItem!=null && cartItem.getProduct().getStock() >= cartItem.getQuantity() + quantity){
-            cartItem.setQuantity(cartItem.getQuantity() + quantity);
+        int newQuantity = cartItem.getQuantity() + quantity;
+
+        if(newQuantity < 1){
+            throw new RuntimeException("Số luợng sản phẩm phải lớn hơn 0");
         }
+
+        if(quantity > cartItem.getProduct().getStock()){
+            throw new RuntimeException("Số lượng sản phẩm vượt quá tồn kho");
+        }
+
+        cartItem.setQuantity(newQuantity);
 
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
