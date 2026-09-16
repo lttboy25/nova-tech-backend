@@ -27,10 +27,10 @@ public class JwtService {
         Date expirationTime = Date.from(issueTime.toInstant().plus(30, ChronoUnit.MINUTES));
 
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getPhone())
+                .subject(user.getEmail())
                 .claim("role", user.getRole().toString())
                 .claim("userId", user.getId())
-                .issuer("cozy-cars")
+                .issuer("nova-tech")
                 .issueTime(issueTime)
                 .expirationTime(expirationTime)
                 .jwtID(UUID.randomUUID().toString())
@@ -59,7 +59,7 @@ public class JwtService {
 
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
                 .subject(user.getId().toString())
-                .claim("phone", user.getPhone())
+                .claim("email", user.getEmail())
                 .claim("role", user.getRole().toString())
                 .issueTime(issueTime)
                 .expirationTime(expirationTime)
