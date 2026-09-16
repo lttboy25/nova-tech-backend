@@ -33,6 +33,8 @@ public class User implements UserDetails {
 
     private String email;
 
+    private String userName;
+
     @Column(unique = true, nullable = false)
     private String phone;
 
@@ -42,10 +44,7 @@ public class User implements UserDetails {
     @Column(name = "full_name")
     private String fullName;
 
-    @Column(name = "avatar_url")
-    private String avatarUrl;
-
-    private LocalDate dob;
+    private String address;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "VARCHAR(20) DEFAULT 'ACTIVE'")
