@@ -1,0 +1,93 @@
+package nhom11.nova.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import nhom11.nova.dto.order.OrderBuyNowRequestDTO;
+import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
+import nhom11.nova.dto.order.OrderResponseDTO;
+import nhom11.nova.entity.*;
+import nhom11.nova.mapper.OrderDetailMapper;
+import nhom11.nova.mapper.OrderMapper;
+import nhom11.nova.repository.CartRepository;
+import nhom11.nova.repository.OrderRepository;
+import nhom11.nova.repository.UserRepository;
+import nhom11.nova.service.OrderService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * nova
+ * Author: Phi Hoàng
+ * Date: 12/09/2026
+ */
+@Service
+@RequiredArgsConstructor
+public class OrderServiceImpl implements OrderService {
+    private final UserRepository userRepository;
+    private final CartRepository cartRepository;
+    private final OrderDetailMapper orderDetailMapper;
+    private final OrderRepository orderRepository;
+    private final OrderMapper orderMapper;
+
+    private String generateOrderId(){
+        String date = LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("ddMMyyyy"));
+
+        String prefix = "ORD-"+date;
+
+        int sequence = orderRepository.countOrderByOrderIdStartsWith(prefix) + 1;
+
+        return prefix + "-" + String.format("%05d",sequence);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponseDTO createOrderFromCart(String phone, OrderCreateFromCartRequestDTO requestDTO) {
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(()-> new RuntimeException("Không tìm thấy cart của user với phone: "+phone));
+
+        List<UUID> cartItemIds =  requestDTO.getCartItemIds();
+
+        if (cartItemIds == null || cartItemIds.isEmpty()) {
+            throw new RuntimeException("Vui lòng chọn ít nhất một sản phẩm");
+        }
+
+        List<CartItem> cartItemsSelected = cart.getCartItems().stream()
+                .filter(item -> cartItemIds.contains(item.getCartItemId()))
+                .toList();
+
+        if (cartItemsSelected.size() != cartItemIds.size()) {
+            throw new RuntimeException(
+                    "Một hoặc nhiều sản phẩm không thuộc giỏ hàng"
+            );
+        }
+
+        Order order = Order.builder()
+                .orderId(generateOrderId())
+                .user(user)
+                .build();
+
+        cartItemsSelected.forEach(item -> {
+                    OrderDetail orderDetail = orderDetailMapper.toOrderDetail(item);
+                    orderDetail.calculateSubtotal();
+                    order.addOrderDetail(orderDetail);
+                    cart.removeItem(item);
+                });
+
+        order.calculateTotal();
+
+        return orderMapper.toOrderResponseDTO(orderRepository.save(order));
+    }
+
+    @Override
+    public OrderResponseDTO buyNow(String phone, OrderBuyNowRequestDTO requestDTO) {
+        return null;
+    }
+}

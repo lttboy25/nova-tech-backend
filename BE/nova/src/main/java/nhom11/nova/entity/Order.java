@@ -24,8 +24,7 @@ import java.util.List;
 @Table(name = "orders")
 public class Order {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer orderId;
+    private String orderId;
 
     private LocalDateTime orderDate;
 
@@ -81,5 +80,9 @@ public class Order {
 
     public void updateStatus(OrderStatus status) {
         this.status = status;
+    }
+
+    public void addOrderDetail(OrderDetail orderDetail){
+        orderDetails.add(orderDetail);
     }
 }
