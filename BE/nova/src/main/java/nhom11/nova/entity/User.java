@@ -31,9 +31,11 @@ public class User implements UserDetails {
     @EqualsAndHashCode.Include
     private UUID id;
 
+    @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(unique = true, nullable = false)
+    private String userName;
+
     private String phone;
 
     @Column(nullable = false)
@@ -42,10 +44,7 @@ public class User implements UserDetails {
     @Column(name = "full_name")
     private String fullName;
 
-    @Column(name = "avatar_url")
-    private String avatarUrl;
-
-    private LocalDate dob;
+    private String address;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "VARCHAR(20) DEFAULT 'ACTIVE'")
