@@ -84,5 +84,6 @@ public class Order {
 
     public void addOrderDetail(OrderDetail orderDetail){
         orderDetails.add(orderDetail);
+        orderDetail.setOrder(this);
     }
 }

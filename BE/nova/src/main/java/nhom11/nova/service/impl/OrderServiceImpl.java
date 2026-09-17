@@ -54,7 +54,6 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(()-> new RuntimeException("Không tìm thấy cart của user với phone: "+phone));
 
         List<UUID> cartItemIds =  requestDTO.getCartItemIds();
-
         if (cartItemIds == null || cartItemIds.isEmpty()) {
             throw new RuntimeException("Vui lòng chọn ít nhất một sản phẩm");
         }
