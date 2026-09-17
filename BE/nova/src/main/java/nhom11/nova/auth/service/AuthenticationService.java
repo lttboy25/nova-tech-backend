@@ -30,14 +30,14 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
 
     public UserRespones register(UserCreateRequest userCreateRequest) {
-        if (userRepository.findByPhone(userCreateRequest.getPhone()).isPresent()) {
-            throw new RuntimeException("Phone already exists");
+        if (userRepository.findByEmail(userCreateRequest.getEmail()).isPresent()) {
+            throw new RuntimeException("Email already exists");
         }
 
         String encodedPassword = passwordEncoder.encode(userCreateRequest.getPassword());
 
         User user = User.builder()
-                .phone(userCreateRequest.getPhone())
+                .email(userCreateRequest.getEmail())
                 .password(encodedPassword)
                 .role(UserRole.CUSTOMER)
                 .build();
@@ -50,14 +50,14 @@ public class AuthenticationService {
         userRepository.save(user);
 
         return UserRespones.builder()
-                .phone(user.getPhone())
+                .email(user.getEmail())
                 .password(encodedPassword)
                 .build();
     }
 
     public LoginResponse login(LoginRequest loginRequest) throws ParseException {
         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                loginRequest.getPhone(), loginRequest.getPassword());
+                loginRequest.getEmail(), loginRequest.getPassword());
         Authentication authentication = authenticationManager.authenticate(authenticationToken);
 
         User user = (User) authentication.getPrincipal();
