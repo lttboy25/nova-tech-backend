@@ -14,8 +14,8 @@ public class UserDetailServiceCustomize implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return userRepository.findByPhone(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User dose not exist: " + username));
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("Email dose not exist: " + email));
     }
 }
