@@ -30,21 +30,21 @@ public class CartServiceImpl implements CartService {
     private final ProductRepository productRepository;
 
     @Override
-    public CartResponseDTO getCartByUserId(String phone) {
-        User user = userRepository.findByPhone(phone)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+    public CartResponseDTO getCartByUserId(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+phone));
+                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
 
         return cartMapper.toResponseDTO(cart);
     }
 
     @Override
-    public CartResponseDTO addProductInCart(String phone, UUID productId) {
-        User user = userRepository.findByPhone(phone)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+    public CartResponseDTO addProductInCart(String email, UUID productId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+phone));
+                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
         Product product = productRepository.findById(productId)
                 .orElseThrow(()->new RuntimeException("Không tìm thấy product với id: "+productId));
 
@@ -70,11 +70,11 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    public CartResponseDTO deleteProductInCart(String phone, UUID productId) {
-        User user = userRepository.findByPhone(phone)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+    public CartResponseDTO deleteProductInCart(String email, UUID productId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+phone));
+                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
 
         CartItem cartItem = cart.getCartItems().stream()
                         .filter(item -> item.getProduct().getProductId().equals(productId))
@@ -89,11 +89,11 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    public CartResponseDTO updateQuantityForCart(String phone, UUID cartItemId, Integer quantity) {
-        User user = userRepository.findByPhone(phone)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+    public CartResponseDTO updateQuantityForCart(String email, UUID cartItemId, Integer quantity) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+phone));
+                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
 
         CartItem cartItem = cart.getCartItems().stream()
                 .filter(item -> item.getCartItemId().equals(cartItemId))

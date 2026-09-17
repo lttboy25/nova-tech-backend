@@ -46,12 +46,12 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderResponseDTO createOrderFromCart(String phone, OrderCreateFromCartRequestDTO requestDTO) {
-        User user = userRepository.findByPhone(phone)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với phone: "+phone));
+    public OrderResponseDTO createOrderFromCart(String email, OrderCreateFromCartRequestDTO requestDTO) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
 
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()-> new RuntimeException("Không tìm thấy cart của user với phone: "+phone));
+                .orElseThrow(()-> new RuntimeException("Không tìm thấy cart của user với email: "+email));
 
         List<UUID> cartItemIds =  requestDTO.getCartItemIds();
         if (cartItemIds == null || cartItemIds.isEmpty()) {

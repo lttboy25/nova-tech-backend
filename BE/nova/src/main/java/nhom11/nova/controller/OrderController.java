@@ -24,7 +24,7 @@ public class OrderController {
 
     @PostMapping("/from-cart")
     public ResponseEntity<?> createOrderFromCart(Principal principal, @RequestBody OrderCreateFromCartRequestDTO requestDTO){
-        String phone = principal.getName();
-        return ResponseEntity.ok(orderService.createOrderFromCart(phone, requestDTO));
+        String email = principal.getName();
+        return ResponseEntity.ok(orderService.createOrderFromCart(email, requestDTO));
     }
 }
