@@ -31,11 +31,11 @@ public class User implements UserDetails {
     @EqualsAndHashCode.Include
     private UUID id;
 
+    @Column(unique = true, nullable = false)
     private String email;
 
     private String userName;
 
-    @Column(unique = true, nullable = false)
     private String phone;
 
     @Column(nullable = false)
