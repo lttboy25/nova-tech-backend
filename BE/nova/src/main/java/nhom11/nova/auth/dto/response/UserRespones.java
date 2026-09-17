@@ -11,6 +11,6 @@ import lombok.NoArgsConstructor;
 @Builder
 public class UserRespones {
 
-    private String phone;
+    private String email;
     private String password;
 }
