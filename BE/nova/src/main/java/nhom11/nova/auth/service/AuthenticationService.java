@@ -8,6 +8,7 @@ import nhom11.nova.auth.dto.response.LoginResponse;
 import nhom11.nova.auth.dto.response.UserRespones;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.entity.User;
+import nhom11.nova.enums.UserStatus;
 import nhom11.nova.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.text.ParseException;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +40,8 @@ public class AuthenticationService {
                 .email(userCreateRequest.getEmail())
                 .password(encodedPassword)
                 .role(UserRole.CUSTOMER)
+                .createdAt(LocalDateTime.now())
+                .status(UserStatus.ACTIVE)
                 .build();
 
         userRepository.save(user);
@@ -59,6 +63,9 @@ public class AuthenticationService {
         String refreshToken = jwtService.refreshToken(user);
 
         refreshTokenService.saveRefreshToken(user, refreshToken);
+
+        user.setLastLogin(LocalDateTime.now());
+        userRepository.save(user);
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
