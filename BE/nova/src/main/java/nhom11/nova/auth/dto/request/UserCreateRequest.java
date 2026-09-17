@@ -11,6 +11,5 @@ import lombok.NoArgsConstructor;
 @Builder
 public class UserCreateRequest {
     private String email;
-
     private String password;
 }

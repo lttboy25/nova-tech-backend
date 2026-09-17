@@ -10,6 +10,6 @@ import nhom11.nova.dto.order.OrderResponseDTO;
  * Date: 12/09/2026
  */
 public interface OrderService {
-    OrderResponseDTO createOrderFromCart(String phone, OrderCreateFromCartRequestDTO requestDTO);
-    OrderResponseDTO buyNow(String phone, OrderBuyNowRequestDTO requestDTO);
+    OrderResponseDTO createOrderFromCart(String email, OrderCreateFromCartRequestDTO requestDTO);
+    OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO requestDTO);
 }

@@ -10,8 +10,8 @@ import java.util.UUID;
  * Date: 10/09/2026
  */
 public interface CartService {
-    CartResponseDTO getCartByUserId(String phone);
-    CartResponseDTO addProductInCart(String phone,UUID productId);
-    CartResponseDTO deleteProductInCart(String phone, UUID productId);
-    CartResponseDTO updateQuantityForCart(String phone, UUID cartItemId, Integer number);
+    CartResponseDTO getCartByUserId(String email);
+    CartResponseDTO addProductInCart(String email,UUID productId);
+    CartResponseDTO deleteProductInCart(String email, UUID productId);
+    CartResponseDTO updateQuantityForCart(String email, UUID cartItemId, Integer number);
 }

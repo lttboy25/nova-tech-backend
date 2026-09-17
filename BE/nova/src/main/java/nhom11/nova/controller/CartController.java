@@ -21,25 +21,25 @@ public class CartController {
 
     @GetMapping
     public ResponseEntity<?> getCartByUserId(Principal principal){
-        String phone = principal.getName();
-        return ResponseEntity.ok(cartService.getCartByUserId(phone));
+        String email = principal.getName();
+        return ResponseEntity.ok(cartService.getCartByUserId(email));
     }
 
     @PutMapping("/product/{productId}")
     public ResponseEntity<?> addProductInCart(Principal principal, @PathVariable String productId){
-        String phone = principal.getName();
-        return ResponseEntity.ok(cartService.addProductInCart(phone,UUID.fromString(productId)));
+        String email = principal.getName();
+        return ResponseEntity.ok(cartService.addProductInCart(email,UUID.fromString(productId)));
     }
 
     @DeleteMapping("/product/{productId}")
     public ResponseEntity<?> deleteProductInCart(Principal principal, @PathVariable String productId){
-        String phone = principal.getName();
-        return ResponseEntity.ok(cartService.deleteProductInCart(phone,UUID.fromString(productId)));
+        String email = principal.getName();
+        return ResponseEntity.ok(cartService.deleteProductInCart(email,UUID.fromString(productId)));
     }
 
     @PatchMapping()
     public ResponseEntity<?> updateQuantityForCart(Principal principal, @RequestParam String cartItem, @RequestParam Integer quantity){
-        String phone = principal.getName();
-        return ResponseEntity.ok(cartService.updateQuantityForCart(phone, UUID.fromString(cartItem),quantity));
+        String email = principal.getName();
+        return ResponseEntity.ok(cartService.updateQuantityForCart(email, UUID.fromString(cartItem),quantity));
     }
 }
