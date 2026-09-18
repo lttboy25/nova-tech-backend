@@ -109,4 +109,18 @@ public class OrderServiceImpl implements OrderService {
         order.getOrderDetails()
                 .forEach(orderDetail -> orderDetail.getProduct().updateStock(orderDetail.getQuantity()));
     }
+
+    @Override
+    public OrderResponseDTO getOrderDetail(String email, String orderId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(()->new RuntimeException("Không tim thấy order với id: "+orderId));
+
+        if(order.getUser().getId() != user.getId()){
+            throw new RuntimeException("User không được phép xem chi tiết đơn hàng này!");
+        }
+
+        return orderMapper.toOrderResponseDTO(order);
+    }
 }
