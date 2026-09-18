@@ -5,6 +5,7 @@ import nhom11.nova.auth.dto.response.Response;
 import nhom11.nova.entity.User;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.user.dto.ChangePasswordRequest;
+import nhom11.nova.user.dto.UpdateUserStatusRequest;
 import nhom11.nova.user.dto.UpdateProfileRequest;
 import nhom11.nova.user.dto.UserProfileResponse;
 import org.springframework.security.core.context.SecurityContext;
@@ -44,8 +45,10 @@ public class UserService {
                                     .phone(userFinded.getPhone())
                                     .fullName(userFinded.getFullName())
                                     .address(userFinded.getAddress())
+                                    .status(userFinded.getStatus())
                                     .role(userFinded.getRole())
                                     .createAt(userFinded.getCreatedAt())
+
                                     .build()
                     )
                     .build();
@@ -88,6 +91,7 @@ public class UserService {
                                     .phone(userFinded.getPhone())
                                     .fullName(userFinded.getFullName())
                                     .address(userFinded.getAddress())
+                                    .status(userFinded.getStatus())
                                     .role(userFinded.getRole())
                                     .createAt(userFinded.getCreatedAt())
                                     .build()
@@ -137,5 +141,33 @@ public class UserService {
                 .message("Password changed successfully")
                 .result(null)
                 .build();
+    }
+
+    public Response<UserProfileResponse> updateUserStatus(UpdateUserStatusRequest updateAccountStatusRequestupdateProfileRequest) {
+        User userFinded = userRepository.findById(updateAccountStatusRequestupdateProfileRequest.getId())
+                .orElseThrow(() ->
+                        new RuntimeException("User not found")
+                );
+        userFinded.setStatus(updateAccountStatusRequestupdateProfileRequest.getStatus());
+        userRepository.save(userFinded);
+
+        return Response.<UserProfileResponse>builder()
+                .code(200)
+                .message("")
+                .result(
+                        UserProfileResponse
+                                .builder()
+                                .email(userFinded.getEmail())
+                                .username(userFinded.getUsername())
+                                .phone(userFinded.getPhone())
+                                .fullName(userFinded.getFullName())
+                                .address(userFinded.getAddress())
+                                .status(userFinded.getStatus())
+                                .role(userFinded.getRole())
+                                .createAt(userFinded.getCreatedAt())
+                                .build()
+                )
+                .build();
+
     }
 }
