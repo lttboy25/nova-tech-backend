@@ -12,6 +12,6 @@ import java.util.UUID;
  * Date: 12/09/2026
  */
 @Repository
-public interface OrderRepository extends JpaRepository<Order, UUID> {
+public interface OrderRepository extends JpaRepository<Order, String> {
     int countOrderByOrderIdStartsWith(String orderId);
 }

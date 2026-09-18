@@ -13,6 +13,7 @@ import org.mapstruct.Mapping;
  */
 @Mapper(componentModel = "spring")
 public interface OrderDetailMapper {
+    @Mapping(source = "product.price", target = "unitPrice")
     OrderDetail toOrderDetail(CartItem cartItem);
 
     @Mapping(source = "product.productId", target = "productId")

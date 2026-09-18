@@ -3,13 +3,12 @@ package nhom11.nova.controller;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
 import nhom11.nova.service.OrderService;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.UUID;
 
 /**
  * nova
@@ -26,5 +25,12 @@ public class OrderController {
     public ResponseEntity<?> createOrderFromCart(Principal principal, @RequestBody OrderCreateFromCartRequestDTO requestDTO){
         String email = principal.getName();
         return ResponseEntity.ok(orderService.createOrderFromCart(email, requestDTO));
+    }
+
+    @PatchMapping("/{orderId}/cancel")
+    public ResponseEntity<?> cancelOrder(Principal principal, @PathVariable String orderId){
+        String email = principal.getName();
+        orderService.cancelOrder(email, orderId);
+        return ResponseEntity.noContent().build();
     }
 }
