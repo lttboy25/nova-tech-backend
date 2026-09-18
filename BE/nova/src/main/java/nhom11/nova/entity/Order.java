@@ -63,7 +63,11 @@ public class Order {
     }
 
     public void cancel() {
-        this.status = OrderStatus.CANCELLED;
+        if(this.status == OrderStatus.PENDING || this.status == OrderStatus.CONFIRMED){
+            this.status = OrderStatus.CANCELLED;
+        }else{
+            throw new RuntimeException("Đơn hàng đang vận chuyển, không thể hủy đơn!");
+        }
     }
 
     public BigDecimal calculateTotal() {

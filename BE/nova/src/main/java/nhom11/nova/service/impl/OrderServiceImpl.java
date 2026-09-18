@@ -76,7 +76,9 @@ public class OrderServiceImpl implements OrderService {
         cartItemsSelected.forEach(item -> {
                     OrderDetail orderDetail = orderDetailMapper.toOrderDetail(item);
                     orderDetail.calculateSubtotal();
+
                     order.addOrderDetail(orderDetail);
+                    item.getProduct().updateStock(-item.getQuantity());
                     cart.removeItem(item);
                 });
 
@@ -88,5 +90,23 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponseDTO buyNow(String phone, OrderBuyNowRequestDTO requestDTO) {
         return null;
+    }
+
+    @Override
+    @Transactional
+    public void cancelOrder(String email, String orderId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(()->new RuntimeException("Không tim thấy order với id: "+orderId));
+
+        if(!order.getUser().getId().equals(user.getId())){
+            throw new RuntimeException("User với email: "+email +"- không được phép hủy đơn hàng này!");
+        }
+
+        order.cancel();
+
+        order.getOrderDetails()
+                .forEach(orderDetail -> orderDetail.getProduct().updateStock(orderDetail.getQuantity()));
     }
 }

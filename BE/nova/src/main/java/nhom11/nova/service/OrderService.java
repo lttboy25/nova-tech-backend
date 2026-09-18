@@ -4,6 +4,8 @@ import nhom11.nova.dto.order.OrderBuyNowRequestDTO;
 import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
 import nhom11.nova.dto.order.OrderResponseDTO;
 
+import java.util.UUID;
+
 /**
  * nova
  * Author: Phi Hoàng
@@ -12,4 +14,5 @@ import nhom11.nova.dto.order.OrderResponseDTO;
 public interface OrderService {
     OrderResponseDTO createOrderFromCart(String email, OrderCreateFromCartRequestDTO requestDTO);
     OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO requestDTO);
+    void cancelOrder(String email, String orderId);
 }
