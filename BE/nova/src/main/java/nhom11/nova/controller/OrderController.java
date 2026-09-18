@@ -33,4 +33,10 @@ public class OrderController {
         orderService.cancelOrder(email, orderId);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/{orderId}")
+    public ResponseEntity<?> getOrderDetail(Principal principal, @PathVariable String orderId){
+        String email = principal.getName();
+        return ResponseEntity.ok(orderService.getOrderDetail(email, orderId));
+    }
 }
