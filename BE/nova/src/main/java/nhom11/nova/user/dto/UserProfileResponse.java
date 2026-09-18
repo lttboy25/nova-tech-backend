@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import nhom11.nova.enums.UserRole;
+import nhom11.nova.enums.UserStatus;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,5 +22,6 @@ public class UserProfileResponse {
     private String fullName;
     private String address;
     private UserRole role;
+    private UserStatus status;
     private LocalDateTime createAt;
 }
