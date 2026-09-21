@@ -137,11 +137,13 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public Page<OrderSummaryResponseDTO> getAllOrderByAdmin(Pageable pageable, OrderGetAllRequestDTO requestDTO) {
+    public Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO) {
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasUserId(requestDTO.getUserId()))
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
-                        ;
-        return null;
+                        .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()));
+
+        Page<Order> orders = orderRepository.findAll(specification, pageable);
+        return orders.map(orderMapper :: toOrderSummaryResponseDTO);
     }
 }
