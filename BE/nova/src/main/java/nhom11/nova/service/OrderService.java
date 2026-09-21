@@ -18,4 +18,5 @@ public interface OrderService {
     Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO);
     Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO);
     OrderResponseDTO updateOrderStatus(String orderId, OrderStatus newStatus);
+    Page<OrderSummaryResponseDTO> getOrderHistory(String email, Pageable pageable);
 }

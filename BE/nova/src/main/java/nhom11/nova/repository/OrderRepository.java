@@ -1,6 +1,9 @@
 package nhom11.nova.repository;
 
 import nhom11.nova.entity.Order;
+import nhom11.nova.entity.User;
+import nhom11.nova.enums.OrderStatus;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,4 +20,6 @@ import java.util.UUID;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, String>, JpaSpecificationExecutor<Order> {
     int countOrderByOrderIdStartsWith(String orderId);
+
+    Page<Order> getAllByUserAndStatus(User user, OrderStatus status, Pageable pageable);
 }

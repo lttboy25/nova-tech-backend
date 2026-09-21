@@ -60,4 +60,10 @@ public class OrderController {
     public ResponseEntity<?> updateOrderStatus(@PathVariable String orderId, @RequestParam OrderStatus status){
         return ResponseEntity.ok(orderService.updateOrderStatus(orderId, status));
     }
+
+    @GetMapping("/history")
+    public ResponseEntity<?> getOrderHistory(Principal principal, Pageable pageable){
+        String email = principal.getName();
+        return ResponseEntity.ok(orderService.getOrderHistory(email, pageable));
+    }
 }
