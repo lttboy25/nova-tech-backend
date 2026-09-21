@@ -172,4 +172,14 @@ public class OrderServiceImpl implements OrderService {
 
         return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
+
+    @Override
+    public Page<OrderSummaryResponseDTO> getOrderHistory(String email, Pageable pageable) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+
+        Page<Order> orders = orderRepository.getAllByUserAndStatus(user, OrderStatus.DELIVERED, pageable);
+
+        return orders.map(orderMapper::toOrderSummaryResponseDTO);
+    }
 }
