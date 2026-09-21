@@ -5,13 +5,11 @@ import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
 import nhom11.nova.dto.order.OrderGetAllRequestDTO;
 import nhom11.nova.service.OrderService;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.UUID;
 
 /**
  * nova
@@ -48,5 +46,12 @@ public class OrderController {
             Principal principal, @RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
         String email = principal.getName();
         return ResponseEntity.ok(orderService.getAllOrder(email, pageable, requestDTO));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    public ResponseEntity<?> getAllOrderByManager(
+            @RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
+        return ResponseEntity.ok(orderService.getAllOrderByManager(pageable, requestDTO));
     }
 }

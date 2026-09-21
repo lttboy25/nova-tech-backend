@@ -4,8 +4,6 @@ import nhom11.nova.dto.order.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.UUID;
-
 /**
  * nova
  * Author: Phi Hoàng
@@ -17,5 +15,5 @@ public interface OrderService {
     void cancelOrder(String email, String orderId);
     OrderResponseDTO getOrderDetail(String email, String orderId);
     Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO);
-    Page<OrderSummaryResponseDTO> getAllOrderByAdmin(Pageable pageable, OrderGetAllRequestDTO requestDTO);
+    Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO);
 }
