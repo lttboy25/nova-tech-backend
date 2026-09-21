@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -22,4 +24,6 @@ public interface OrderRepository extends JpaRepository<Order, String>, JpaSpecif
     int countOrderByOrderIdStartsWith(String orderId);
 
     Page<Order> getAllByUserAndStatus(User user, OrderStatus status, Pageable pageable);
+
+    List<Order> findAllByOrderIdIn(Collection<String> orderIds);
 }

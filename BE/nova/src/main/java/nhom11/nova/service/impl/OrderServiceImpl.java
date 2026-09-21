@@ -182,4 +182,29 @@ public class OrderServiceImpl implements OrderService {
 
         return orders.map(orderMapper::toOrderSummaryResponseDTO);
     }
+
+    @Override
+    @Transactional
+    public List<OrderSummaryResponseDTO> updateOrderStatusBatch(OrderUpdateStatusBatchRequestDTO requestDTO) {
+        List<Order> orders = orderRepository.findAllByOrderIdIn(requestDTO.getOrderIds());
+
+        if(orders.size() != requestDTO.getOrderIds().size()){
+            throw new RuntimeException("Một hoặc nhiều đơn hàng không tồn tại!");
+        }
+
+        orders.forEach(order -> {
+            boolean valid = isValidTransition(order.getStatus(), requestDTO.getNewStatus());
+            if(!valid){
+                throw new RuntimeException(
+                        "Không thể chuyển trạng thái đơn hàng "+order.getOrderId()+" từ "+order.getStatus()+" sang "+ requestDTO.getNewStatus());
+            }
+
+            order.setStatus(requestDTO.getNewStatus());
+        });
+
+        return orderRepository.saveAll(orders)
+                .stream()
+                .map(orderMapper::toOrderSummaryResponseDTO)
+                .toList();
+    }
 }
