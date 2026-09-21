@@ -1,8 +1,8 @@
 package nhom11.nova.service;
 
-import nhom11.nova.dto.order.OrderBuyNowRequestDTO;
-import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
-import nhom11.nova.dto.order.OrderResponseDTO;
+import nhom11.nova.dto.order.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.UUID;
 
@@ -16,4 +16,6 @@ public interface OrderService {
     OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO requestDTO);
     void cancelOrder(String email, String orderId);
     OrderResponseDTO getOrderDetail(String email, String orderId);
+    Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO);
+    Page<OrderSummaryResponseDTO> getAllOrderByAdmin(Pageable pageable, OrderGetAllRequestDTO requestDTO);
 }

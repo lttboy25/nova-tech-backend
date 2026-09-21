@@ -1,16 +1,18 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.order.OrderBuyNowRequestDTO;
-import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
-import nhom11.nova.dto.order.OrderResponseDTO;
+import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
 import nhom11.nova.mapper.OrderDetailMapper;
 import nhom11.nova.mapper.OrderMapper;
 import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.OrderRepository;
 import nhom11.nova.repository.UserRepository;
+import nhom11.nova.repository.specification.OrderSpecification;
 import nhom11.nova.service.OrderService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -122,5 +124,24 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return orderMapper.toOrderResponseDTO(order);
+    }
+
+    @Override
+    public Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO) {
+        Specification<Order> specification =
+                Specification.where(OrderSpecification.hasEmail(email))
+                        .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()));
+
+        Page<Order> orders = orderRepository.findAll(specification, pageable);
+        return orders.map(orderMapper :: toOrderSummaryResponseDTO);
+    }
+
+    @Override
+    public Page<OrderSummaryResponseDTO> getAllOrderByAdmin(Pageable pageable, OrderGetAllRequestDTO requestDTO) {
+        Specification<Order> specification =
+                Specification.where(OrderSpecification.hasUserId(requestDTO.getUserId()))
+                        .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
+                        ;
+        return null;
     }
 }

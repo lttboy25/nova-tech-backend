@@ -1,6 +1,7 @@
 package nhom11.nova.mapper;
 
 import nhom11.nova.dto.order.OrderResponseDTO;
+import nhom11.nova.dto.order.OrderSummaryResponseDTO;
 import nhom11.nova.entity.Order;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -19,4 +20,6 @@ public interface OrderMapper {
     @Mapping(source = "shipping.shippingId", target = "shippingId")
     @Mapping(source = "shipping.recipientName", target = "recipientName")
     OrderResponseDTO toOrderResponseDTO(Order order);
+
+    OrderSummaryResponseDTO toOrderSummaryResponseDTO(Order order);
 }
