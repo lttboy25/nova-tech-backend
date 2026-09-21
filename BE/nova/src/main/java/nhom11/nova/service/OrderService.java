@@ -5,6 +5,8 @@ import nhom11.nova.enums.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 /**
  * nova
  * Author: Phi Hoàng
@@ -19,4 +21,5 @@ public interface OrderService {
     Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO);
     OrderResponseDTO updateOrderStatus(String orderId, OrderStatus newStatus);
     Page<OrderSummaryResponseDTO> getOrderHistory(String email, Pageable pageable);
+    List<OrderSummaryResponseDTO> updateOrderStatusBatch(OrderUpdateStatusBatchRequestDTO requestDTO);
 }

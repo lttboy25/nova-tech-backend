@@ -3,6 +3,7 @@ package nhom11.nova.controller;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
 import nhom11.nova.dto.order.OrderGetAllRequestDTO;
+import nhom11.nova.dto.order.OrderUpdateStatusBatchRequestDTO;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.service.OrderService;
 import org.springframework.data.domain.Pageable;
@@ -65,5 +66,11 @@ public class OrderController {
     public ResponseEntity<?> getOrderHistory(Principal principal, Pageable pageable){
         String email = principal.getName();
         return ResponseEntity.ok(orderService.getOrderHistory(email, pageable));
+    }
+
+    @PatchMapping("/admin/status")
+    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    public ResponseEntity<?> updateOrderStatusBatch(@RequestBody OrderUpdateStatusBatchRequestDTO requestDTO){
+        return ResponseEntity.ok(orderService.updateOrderStatusBatch(requestDTO));
     }
 }
