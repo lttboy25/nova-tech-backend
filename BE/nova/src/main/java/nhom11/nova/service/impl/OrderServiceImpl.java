@@ -3,6 +3,7 @@ package nhom11.nova.service.impl;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
+import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.mapper.OrderDetailMapper;
 import nhom11.nova.mapper.OrderMapper;
 import nhom11.nova.repository.CartRepository;
@@ -145,5 +146,30 @@ public class OrderServiceImpl implements OrderService {
 
         Page<Order> orders = orderRepository.findAll(specification, pageable);
         return orders.map(orderMapper :: toOrderSummaryResponseDTO);
+    }
+
+    private boolean isValidTransition(OrderStatus oldStatus, OrderStatus newStatus) {
+        return switch (oldStatus){
+            case PENDING -> newStatus == OrderStatus.CONFIRMED;
+            case CONFIRMED -> newStatus == OrderStatus.SHIPPING;
+            case SHIPPING -> newStatus == OrderStatus.DELIVERED;
+            case DELIVERED, CANCELLED -> false;
+        };
+    }
+
+    @Override
+    public OrderResponseDTO updateOrderStatus(String orderId ,OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy đơn hàng với id: "+orderId));
+
+        boolean valid = isValidTransition(order.getStatus(), newStatus);
+
+        if(!valid){
+            throw new RuntimeException("Không thể chuyển trạng thái từ "+order.getStatus()+" sang "+newStatus);
+        }
+
+        order.setStatus(newStatus);
+
+        return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
 }

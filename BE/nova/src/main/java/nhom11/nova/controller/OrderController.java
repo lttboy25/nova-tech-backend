@@ -3,6 +3,7 @@ package nhom11.nova.controller;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
 import nhom11.nova.dto.order.OrderGetAllRequestDTO;
+import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.service.OrderService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -50,8 +51,13 @@ public class OrderController {
 
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ROLE_MANAGER')")
-    public ResponseEntity<?> getAllOrderByManager(
-            @RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
+    public ResponseEntity<?> getAllOrderByManager(@RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
         return ResponseEntity.ok(orderService.getAllOrderByManager(pageable, requestDTO));
+    }
+
+    @PatchMapping("/admin/{orderId}")
+    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    public ResponseEntity<?> updateOrderStatus(@PathVariable String orderId, @RequestParam OrderStatus status){
+        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, status));
     }
 }
