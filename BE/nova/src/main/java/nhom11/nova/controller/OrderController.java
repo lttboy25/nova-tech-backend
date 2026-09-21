@@ -2,9 +2,12 @@ package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
+import nhom11.nova.dto.order.OrderGetAllRequestDTO;
 import nhom11.nova.service.OrderService;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -38,5 +41,12 @@ public class OrderController {
     public ResponseEntity<?> getOrderDetail(Principal principal, @PathVariable String orderId){
         String email = principal.getName();
         return ResponseEntity.ok(orderService.getOrderDetail(email, orderId));
+    }
+
+    @GetMapping
+    public ResponseEntity<?> getAllOrder(
+            Principal principal, @RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
+        String email = principal.getName();
+        return ResponseEntity.ok(orderService.getAllOrder(email, pageable, requestDTO));
     }
 }
