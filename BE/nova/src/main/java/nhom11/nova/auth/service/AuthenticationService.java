@@ -6,6 +6,7 @@ import nhom11.nova.auth.dto.request.RefreshTokenRequest;
 import nhom11.nova.auth.dto.request.UserCreateRequest;
 import nhom11.nova.auth.dto.response.LoginResponse;
 import nhom11.nova.auth.dto.response.UserRespones;
+import nhom11.nova.entity.Cart;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.entity.User;
 import nhom11.nova.repository.UserRepository;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.text.ParseException;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +41,11 @@ public class AuthenticationService {
                 .password(encodedPassword)
                 .role(UserRole.CUSTOMER)
                 .build();
+
+        Cart newCart = Cart.builder()
+                .user(user)
+                .build();
+        user.setCart(newCart);
 
         userRepository.save(user);
 
@@ -73,7 +80,7 @@ public class AuthenticationService {
             throw new RuntimeException("Refresh token is invalid or expired");
         }
 
-        Long userId = jwtService.extractUserId(refreshToken);
+        UUID userId = jwtService.extractUserId(refreshToken);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 

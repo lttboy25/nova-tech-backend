@@ -65,7 +65,7 @@ public class User implements UserDetails {
     @OneToMany(mappedBy = "user")
     private List<AuditLog> auditLogs;
 
-    @OneToOne(mappedBy = "user")
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private Cart cart;
 
     @Override
@@ -96,5 +96,11 @@ public class User implements UserDetails {
     @Override
     public boolean isEnabled() {
         return UserDetails.super.isEnabled();
+    }
+
+    @PrePersist
+    protected void onCreate(){
+        if(createdAt == null)this.createdAt = LocalDateTime.now();
+        if(status == null) this.status = UserStatus.ACTIVE;
     }
 }
