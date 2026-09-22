@@ -73,4 +73,15 @@ public class Cart {
     public void clear() {
         cartItems.clear();
     }
+
+    @PrePersist
+    protected void onCreate(){
+        if(createdAt == null)this.createdAt = LocalDateTime.now();
+        if(updatedAt == null)this.updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate(){
+        this.updatedAt = LocalDateTime.now();
+    }
 }
