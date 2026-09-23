@@ -1,6 +1,7 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.dto.receipt.ReceiptGetAllRequestDTO;
 import nhom11.nova.dto.receipt.ReceiptResponseDTO;
 import nhom11.nova.entity.Order;
 import nhom11.nova.entity.Receipt;
@@ -8,7 +9,11 @@ import nhom11.nova.entity.User;
 import nhom11.nova.mapper.ReceiptMapper;
 import nhom11.nova.repository.ReceiptRepository;
 import nhom11.nova.repository.UserRepository;
+import nhom11.nova.repository.specification.ReceiptSpecification;
 import nhom11.nova.service.ReceiptService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 /**
@@ -51,5 +56,15 @@ public class ReceiptServiceImpl implements ReceiptService {
         }
 
         return receiptMapper.toReceiptResponseDTO(receipt);
+    }
+
+    @Override
+    public Page<ReceiptResponseDTO> getAllReceipt(ReceiptGetAllRequestDTO requestDTO, Pageable pageable) {
+        Specification<Receipt> specification =
+                Specification.where(ReceiptSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()));
+
+        Page<Receipt> receipts = receiptRepository.findAll(specification, pageable);
+
+        return receipts.map(receiptMapper::toReceiptResponseDTO);
     }
 }
