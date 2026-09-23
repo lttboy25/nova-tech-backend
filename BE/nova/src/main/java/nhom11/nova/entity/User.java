@@ -75,7 +75,7 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername() {
-        return "";
+        return username;
     }
 
     @Override
@@ -99,8 +99,10 @@ public class User implements UserDetails {
     }
 
     @PrePersist
-    protected void onCreate(){
-        if(createdAt == null)this.createdAt = LocalDateTime.now();
-        if(status == null) this.status = UserStatus.ACTIVE;
+    protected void onCreate() {
+        if (createdAt == null)
+            this.createdAt = LocalDateTime.now();
+        if (status == null)
+            this.status = UserStatus.ACTIVE;
     }
 }
