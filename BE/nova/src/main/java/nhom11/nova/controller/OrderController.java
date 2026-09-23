@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.OrderCreateFromCartRequestDTO;
 import nhom11.nova.dto.order.OrderGetAllRequestDTO;
 import nhom11.nova.dto.order.OrderUpdateStatusBatchRequestDTO;
+import nhom11.nova.entity.Order;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.service.OrderService;
+import nhom11.nova.service.ReceiptService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +25,7 @@ import java.security.Principal;
 @RequiredArgsConstructor
 public class OrderController {
     private final OrderService orderService;
+    private final ReceiptService receiptService;
 
     @PostMapping("/from-cart")
     public ResponseEntity<?> createOrderFromCart(Principal principal, @RequestBody OrderCreateFromCartRequestDTO requestDTO){
