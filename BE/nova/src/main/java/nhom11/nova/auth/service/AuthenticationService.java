@@ -9,6 +9,7 @@ import nhom11.nova.auth.dto.response.UserRespones;
 import nhom11.nova.entity.Cart;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.entity.User;
+import nhom11.nova.enums.UserStatus;
 import nhom11.nova.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,82 +18,88 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.text.ParseException;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AuthenticationService {
 
-    private final AuthenticationManager authenticationManager;
-    private final JwtService jwtService;
-    private final RefreshTokenService refreshTokenService;
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+        private final AuthenticationManager authenticationManager;
+        private final JwtService jwtService;
+        private final RefreshTokenService refreshTokenService;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
 
-    public UserRespones register(UserCreateRequest userCreateRequest) {
-        if (userRepository.findByEmail(userCreateRequest.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already exists");
+        public UserRespones register(UserCreateRequest userCreateRequest) {
+                if (userRepository.findByEmail(userCreateRequest.getEmail()).isPresent()) {
+                        throw new RuntimeException("Email already exists");
+                }
+
+                String encodedPassword = passwordEncoder.encode(userCreateRequest.getPassword());
+
+                User user = User.builder()
+                                .email(userCreateRequest.getEmail())
+                                .password(encodedPassword)
+                                .role(UserRole.CUSTOMER)
+                                .createdAt(LocalDateTime.now())
+                                .status(UserStatus.ACTIVE)
+                                .build();
+
+                Cart newCart = Cart.builder()
+                                .user(user)
+                                .build();
+                user.setCart(newCart);
+
+                userRepository.save(user);
+
+                return UserRespones.builder()
+                                .email(user.getEmail())
+                                .password(encodedPassword)
+                                .build();
         }
 
-        String encodedPassword = passwordEncoder.encode(userCreateRequest.getPassword());
+        public LoginResponse login(LoginRequest loginRequest) throws ParseException {
+                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                                loginRequest.getEmail(), loginRequest.getPassword());
+                Authentication authentication = authenticationManager.authenticate(authenticationToken);
 
-        User user = User.builder()
-                .email(userCreateRequest.getEmail())
-                .password(encodedPassword)
-                .role(UserRole.CUSTOMER)
-                .build();
+                User user = (User) authentication.getPrincipal();
 
-        Cart newCart = Cart.builder()
-                .user(user)
-                .build();
-        user.setCart(newCart);
+                String accessToken = jwtService.generateToken(user);
+                String refreshToken = jwtService.refreshToken(user);
 
-        userRepository.save(user);
+                refreshTokenService.saveRefreshToken(user, refreshToken);
 
-        return UserRespones.builder()
-                .email(user.getEmail())
-                .password(encodedPassword)
-                .build();
-    }
+                user.setLastLogin(LocalDateTime.now());
+                userRepository.save(user);
 
-    public LoginResponse login(LoginRequest loginRequest) throws ParseException {
-        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-                loginRequest.getEmail(), loginRequest.getPassword());
-        Authentication authentication = authenticationManager.authenticate(authenticationToken);
-
-        User user = (User) authentication.getPrincipal();
-
-        String accessToken = jwtService.generateToken(user);
-        String refreshToken = jwtService.refreshToken(user);
-
-        refreshTokenService.saveRefreshToken(user, refreshToken);
-
-        return LoginResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .build();
-    }
-
-    public LoginResponse refresh(RefreshTokenRequest request) throws ParseException {
-        String refreshToken = request.getRefreshToken();
-
-        if (!refreshTokenService.isTokenValid(refreshToken)) {
-            throw new RuntimeException("Refresh token is invalid or expired");
+                return LoginResponse.builder()
+                                .accessToken(accessToken)
+                                .refreshToken(refreshToken)
+                                .build();
         }
 
-        UUID userId = jwtService.extractUserId(refreshToken);
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        public LoginResponse refresh(RefreshTokenRequest request) throws ParseException {
+                String refreshToken = request.getRefreshToken();
 
-        String newAccessToken = jwtService.generateToken(user);
+                if (!refreshTokenService.isTokenValid(refreshToken)) {
+                        throw new RuntimeException("Refresh token is invalid or expired");
+                }
 
-        return LoginResponse.builder()
-                .accessToken(newAccessToken)
-                .refreshToken(refreshToken)
-                .build();
-    }
+                UUID userId = jwtService.extractUserId(refreshToken);
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new RuntimeException("User not found"));
 
-    public void logout(RefreshTokenRequest request) throws ParseException {
-        refreshTokenService.revokeToken(request.getRefreshToken());
-    }
+                String newAccessToken = jwtService.generateToken(user);
+
+                return LoginResponse.builder()
+                                .accessToken(newAccessToken)
+                                .refreshToken(refreshToken)
+                                .build();
+        }
+
+        public void logout(RefreshTokenRequest request) throws ParseException {
+                refreshTokenService.revokeToken(request.getRefreshToken());
+        }
 }
