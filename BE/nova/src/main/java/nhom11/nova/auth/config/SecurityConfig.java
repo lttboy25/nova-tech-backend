@@ -33,6 +33,10 @@ public class SecurityConfig {
             "/auth/logout",
             "/auth/refresh",
             "/auth/register",
+
+            "/categories/{id}/products",
+            "/categories/{id}",
+            "/categories",
     };
 
     private final UserDetailServiceCustomize userDetailsService;
@@ -45,8 +49,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests((authorize) -> authorize
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest().authenticated())
                 .oauth2ResourceServer((oauth2) -> oauth2
                         .jwt(jwtConfigurer -> jwtConfigurer
                                 .decoder(jwtDecoderConfig)
