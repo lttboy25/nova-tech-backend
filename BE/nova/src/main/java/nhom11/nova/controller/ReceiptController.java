@@ -1,16 +1,17 @@
 package nhom11.nova.controller;
 
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.receipt.ReceiptGetAllRequestDTO;
-import nhom11.nova.entity.Order;
 import nhom11.nova.service.ReceiptService;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.UUID;
 
 /**
  * nova
@@ -18,7 +19,7 @@ import java.security.Principal;
  * Date: 23/09/2026
  */
 @RestController
-@RequestMapping("/api/v1/receipt")
+@RequestMapping("/api/v1/receipts")
 @RequiredArgsConstructor
 public class ReceiptController {
     private final ReceiptService receiptService;
@@ -33,5 +34,14 @@ public class ReceiptController {
     @PreAuthorize("hasRole('ROLE_MANAGER')")
     public ResponseEntity<?> getAllReceipt(@RequestBody ReceiptGetAllRequestDTO requestDTO, Pageable pageable){
         return ResponseEntity.ok(receiptService.getAllReceipt(requestDTO, pageable));
+    }
+
+    @GetMapping("/{receiptId}/pdf")
+    public ResponseEntity<?> printReceipt(Principal principal, @PathVariable UUID receiptId){
+        String email = principal.getName();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"receipt-" + receiptId + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(receiptService.printReceipt(email, receiptId));
     }
 }
