@@ -10,4 +10,5 @@ import nhom11.nova.entity.Order;
  */
 public interface ReceiptService {
     ReceiptResponseDTO generateReceipt(Order order, String note);
+    ReceiptResponseDTO getReceiptById(String email, String orderId);
 }
