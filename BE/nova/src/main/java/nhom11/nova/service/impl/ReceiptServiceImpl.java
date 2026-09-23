@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.receipt.ReceiptResponseDTO;
 import nhom11.nova.entity.Order;
 import nhom11.nova.entity.Receipt;
+import nhom11.nova.entity.User;
 import nhom11.nova.mapper.ReceiptMapper;
 import nhom11.nova.repository.ReceiptRepository;
+import nhom11.nova.repository.UserRepository;
 import nhom11.nova.service.ReceiptService;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 public class ReceiptServiceImpl implements ReceiptService {
     private final ReceiptMapper receiptMapper;
     private final ReceiptRepository receiptRepository;
+    private final UserRepository userRepository;
 
     @Override
     public ReceiptResponseDTO generateReceipt(Order order, String note) {
@@ -29,6 +32,23 @@ public class ReceiptServiceImpl implements ReceiptService {
                 .build();
 
         receiptRepository.save(receipt);
+
+        return receiptMapper.toReceiptResponseDTO(receipt);
+    }
+
+    @Override
+    public ReceiptResponseDTO getReceiptById(String email, String orderId) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(()-> new RuntimeException("Không tìm thấy user với email: "+ email));
+
+        Receipt receipt = receiptRepository.findByPaymentOrderOrderId(orderId)
+                .orElseThrow(()-> new RuntimeException("Không tìm thấy hóa đơn với orderId: "+ orderId));
+
+        boolean isAuthor = receipt.getPayment().getOrder().getUser().getId().equals(user.getId());
+
+        if(!isAuthor){
+            throw new RuntimeException("Người dùng không được phép xem hóa đơn này!");
+        }
 
         return receiptMapper.toReceiptResponseDTO(receipt);
     }
