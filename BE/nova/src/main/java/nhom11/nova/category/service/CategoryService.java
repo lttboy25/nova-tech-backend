@@ -114,7 +114,7 @@ public class CategoryService {
                                 .build();
         }
 
-        public Response<Void> RemoveCategoryById(UUID id) {
+        public Response<Void> removeCategoryById(UUID id) {
 
                 Category category = categoryRepository.findById(id).orElse(null);
 
