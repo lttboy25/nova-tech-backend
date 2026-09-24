@@ -63,7 +63,7 @@ public class CategoryController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Response<Void>> removeCategoryById(
             @PathVariable UUID id) {
-        Response<Void> response = categoryService.RemoveCategoryById(id);
+        Response<Void> response = categoryService.removeCategoryById(id);
         return ResponseEntity.status(response.getCode()).body(response);
     }
 
