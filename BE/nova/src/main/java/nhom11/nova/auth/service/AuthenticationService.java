@@ -6,11 +6,16 @@ import nhom11.nova.auth.dto.request.RefreshTokenRequest;
 import nhom11.nova.auth.dto.request.UserCreateRequest;
 import nhom11.nova.auth.dto.response.LoginResponse;
 import nhom11.nova.auth.dto.response.UserRespones;
+import nhom11.nova.entity.AuditLog;
 import nhom11.nova.entity.Cart;
+import nhom11.nova.enums.AuditAction;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.entity.User;
 import nhom11.nova.enums.UserStatus;
+import nhom11.nova.repository.AuditLogRepository;
 import nhom11.nova.repository.UserRepository;
+import nhom11.nova.util.RequestUtils;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -30,6 +35,7 @@ public class AuthenticationService {
         private final RefreshTokenService refreshTokenService;
         private final UserRepository userRepository;
         private final PasswordEncoder passwordEncoder;
+        private final AuditLogRepository auditLogRepository;
 
         public UserRespones register(UserCreateRequest userCreateRequest) {
                 if (userRepository.findByEmail(userCreateRequest.getEmail()).isPresent()) {
@@ -73,6 +79,14 @@ public class AuthenticationService {
 
                 user.setLastLogin(LocalDateTime.now());
                 userRepository.save(user);
+
+                auditLogRepository.save(AuditLog.builder()
+                                .user(user)
+                                .action(AuditAction.LOGIN)
+                                .entityName("User")
+                                .description("User logged in")
+                                .ipAddress(RequestUtils.getClientIp())
+                                .build());
 
                 return LoginResponse.builder()
                                 .accessToken(accessToken)
