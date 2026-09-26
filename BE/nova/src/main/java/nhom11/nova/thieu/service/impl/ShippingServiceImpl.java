@@ -1,0 +1,148 @@
+package nhom11.nova.thieu.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import nhom11.nova.entity.Order;
+import nhom11.nova.entity.Shipping;
+import nhom11.nova.enums.ShippingStatus;
+import nhom11.nova.thieu.dto.request.ActualDeliveryUpdateRequest;
+import nhom11.nova.thieu.dto.request.ShippingCreateRequest;
+import nhom11.nova.thieu.dto.request.ShippingFeeRequest;
+import nhom11.nova.thieu.dto.request.ShippingStatusUpdateRequest;
+import nhom11.nova.thieu.dto.response.ShippingResponse;
+import nhom11.nova.thieu.dto.response.ShippingTrackResponse;
+import nhom11.nova.thieu.repository.OrderRepository;
+import nhom11.nova.thieu.repository.ShippingRepository;
+import nhom11.nova.thieu.service.ShippingService;
+import nhom11.nova.thieu.util.SecurityUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class ShippingServiceImpl implements ShippingService {
+
+    private final ShippingRepository shippingRepository;
+    private final OrderRepository orderRepository;
+
+    @Override
+    public ShippingResponse createShipping(ShippingCreateRequest request) {
+        Order order = orderRepository.findById(request.getOrderId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
+
+        checkOwnership(order);
+
+        if (shippingRepository.findByOrder_OrderId(order.getOrderId()).isPresent()) {
+            throw new RuntimeException("Đơn hàng đã có thông tin giao hàng");
+        }
+
+        Shipping shipping = Shipping.builder()
+                .order(order)
+                .recipientName(request.getRecipientName())
+                .recipientPhone(request.getRecipientPhone())
+                .shippingAddress(request.getShippingAddress())
+                .shippingMethod(request.getShippingMethod())
+                .build();
+
+        Shipping saved = shippingRepository.save(shipping);
+        return toResponse(saved);
+    }
+
+    @Override
+    public BigDecimal previewShippingFee(ShippingFeeRequest request) {
+        Shipping temp = Shipping.builder()
+                .shippingAddress(request.getShippingAddress())
+                .shippingMethod(request.getShippingMethod())
+                .build();
+
+        return temp.calculateShippingFee();
+    }
+
+    @Override
+    public ShippingResponse updateStatus(UUID shippingId, ShippingStatusUpdateRequest request) {
+        Shipping shipping = shippingRepository.findById(shippingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng"));
+
+        shipping.updateStatus(request.getStatus());
+        return toResponse(shippingRepository.save(shipping));
+    }
+
+    @Override
+    public ShippingResponse updateActualDeliveryDate(UUID shippingId, ActualDeliveryUpdateRequest request) {
+        Shipping shipping = shippingRepository.findById(shippingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng"));
+
+        LocalDateTime actual = request.getActualDeliveryDate() != null
+                ? request.getActualDeliveryDate()
+                : LocalDateTime.now();
+
+        shipping.setActualDeliveryDate(actual);
+        shipping.setStatus(ShippingStatus.DELIVERED);
+
+        return toResponse(shippingRepository.save(shipping));
+    }
+
+    @Override
+    public ShippingTrackResponse trackShipment(UUID shippingId) {
+        Shipping shipping = shippingRepository.findById(shippingId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng"));
+
+        checkOwnership(shipping.getOrder());
+
+        String message = shipping.trackShipment();
+
+        return ShippingTrackResponse.builder()
+                .shippingId(shipping.getShippingId())
+                .trackingNumber(shipping.getTrackingNumber())
+                .status(shipping.getStatus())
+                .estimatedDeliveryDate(shipping.getEstimatedDeliveryDate())
+                .actualDeliveryDate(shipping.getActualDeliveryDate())
+                .message(message)
+                .build();
+    }
+
+    @Override
+    public Page<ShippingResponse> getShippings(ShippingStatus status, Pageable pageable) {
+        Page<Shipping> page = status != null
+                ? shippingRepository.findByStatus(status, pageable)
+                : shippingRepository.findAll(pageable);
+
+        return page.map(this::toResponse);
+    }
+
+    @Override
+    public ShippingResponse getByOrderId(Integer orderId) {
+        Shipping shipping = shippingRepository.findByOrder_OrderId(orderId)
+                .orElseThrow(() -> new RuntimeException("Đơn hàng chưa có thông tin giao hàng"));
+
+        checkOwnership(shipping.getOrder());
+
+        return toResponse(shipping);
+    }
+
+    private void checkOwnership(Order order) {
+        if (!SecurityUtils.isManager() && !order.getUser().getId().equals(SecurityUtils.getCurrentUserId())) {
+            throw new RuntimeException("Bạn không có quyền thao tác trên đơn hàng này");
+        }
+    }
+
+    private ShippingResponse toResponse(Shipping shipping) {
+        return ShippingResponse.builder()
+                .shippingId(shipping.getShippingId())
+                .orderId(shipping.getOrder().getOrderId())
+                .recipientName(shipping.getRecipientName())
+                .recipientPhone(shipping.getRecipientPhone())
+                .shippingAddress(shipping.getShippingAddress())
+                .shippingMethod(shipping.getShippingMethod())
+                .shippingFee(shipping.getShippingFee())
+                .trackingNumber(shipping.getTrackingNumber())
+                .estimatedDeliveryDate(shipping.getEstimatedDeliveryDate())
+                .actualDeliveryDate(shipping.getActualDeliveryDate())
+                .status(shipping.getStatus())
+                .build();
+    }
+}
