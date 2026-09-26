@@ -9,6 +9,6 @@ import lombok.NoArgsConstructor;
 @Data
 @Builder
 public class LoginRequest {
-    private String phone;
+    private String email;
     private String password;
 }

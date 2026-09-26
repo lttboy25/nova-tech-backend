@@ -24,8 +24,7 @@ import java.util.List;
 @Table(name = "orders")
 public class Order {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer orderId;
+    private String orderId;
 
     private LocalDateTime orderDate;
 
@@ -64,7 +63,11 @@ public class Order {
     }
 
     public void cancel() {
-        this.status = OrderStatus.CANCELLED;
+        if(this.status == OrderStatus.PENDING || this.status == OrderStatus.CONFIRMED){
+            this.status = OrderStatus.CANCELLED;
+        }else{
+            throw new RuntimeException("Đơn hàng đang vận chuyển, không thể hủy đơn!");
+        }
     }
 
     public BigDecimal calculateTotal() {
@@ -81,5 +84,10 @@ public class Order {
 
     public void updateStatus(OrderStatus status) {
         this.status = status;
+    }
+
+    public void addOrderDetail(OrderDetail orderDetail){
+        orderDetails.add(orderDetail);
+        orderDetail.setOrder(this);
     }
 }
