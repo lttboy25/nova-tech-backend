@@ -33,7 +33,10 @@ public class SecurityConfig {
             "/auth/logout",
             "/auth/refresh",
             "/auth/register",
-            "/vehicles"
+
+            "/categories/{id}/products",
+            "/categories/{id}",
+            "/categories",
     };
 
     private final UserDetailServiceCustomize userDetailsService;
