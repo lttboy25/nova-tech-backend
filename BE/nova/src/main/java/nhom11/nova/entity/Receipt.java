@@ -31,4 +31,15 @@ public class Receipt {
     @OneToOne
     @JoinColumn(name = "payment_id", unique = true)
     private Payment payment;
+
+    /**
+     * Sinh biên nhận từ một Payment đã xử lý.
+     */
+    public static Receipt generateReceipt(Payment payment) {
+        return Receipt.builder()
+                .payment(payment)
+                .amount(payment.getAmount())
+                .note("Thanh toán qua " + payment.getPaymentMethod())
+                .build();
+    }
 }
