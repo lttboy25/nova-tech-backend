@@ -20,5 +20,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     boolean existsByCategory_CategoryId(UUID categoryId);
 
     List<Product> findByCategory_CategoryIdAndStatus(UUID categoryId, ProductStatus status);
+    List<Product> findByStockLessThanEqualOrderByStockAsc(int threshold);
 
 }
