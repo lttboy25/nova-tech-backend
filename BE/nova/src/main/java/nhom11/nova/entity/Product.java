@@ -83,4 +83,10 @@ public class Product {
     public void deactivate() {
         this.status = ProductStatus.INACTIVE;
     }
+
+    public void updateStockProduct(Integer quantity) {
+        if (quantity == null) throw new IllegalArgumentException("Quantity cannot be null");
+        if (stock + quantity < 0) throw new IllegalArgumentException("Stock cannot be negative");
+        this.stock += quantity;
+    }
 }
