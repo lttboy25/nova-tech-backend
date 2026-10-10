@@ -1,0 +1,136 @@
+{
+  "info": {
+    "_postman_id": "nova-api-2026",
+    "name": "Nova API - Complete Test Collection",
+    "description": "Generated from the Nova Spring Boot controllers. Set baseUrl and accessToken before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3636" },
+    { "key": "accessToken", "value": "" },
+    { "key": "uuid", "value": "00000000-0000-0000-0000-000000000000" },
+    { "key": "productId", "value": "{{uuid}}" },
+    { "key": "orderId", "value": "00000000-0000-0000-0000-000000000000" },
+    { "key": "paymentId", "value": "{{uuid}}" },
+    { "key": "shippingId", "value": "{{uuid}}" },
+    { "key": "imageId", "value": "{{uuid}}" },
+    { "key": "logId", "value": "{{uuid}}" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        { "name": "Register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"123456\"\n}" }, "url": "{{baseUrl}}/auth/register" } },
+        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"123456\"\n}" }, "url": "{{baseUrl}}/auth/login" } },
+        { "name": "Refresh token", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }, "url": "{{baseUrl}}/auth/refresh" } },
+        { "name": "Logout", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }, "url": "{{baseUrl}}/auth/logout" } }
+      ]
+    },
+    {
+      "name": "Brands",
+      "item": [
+        { "name": "Create brand (multipart)", "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "brand", "value": "{\"brandName\":\"Nova\",\"description\":\"Demo brand\"}", "type": "text" }, { "key": "logo", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/api/brands" } },
+        { "name": "Update brand (multipart)", "request": { "method": "PUT", "body": { "mode": "formdata", "formdata": [{ "key": "brand", "value": "{\"brandName\":\"Nova Updated\",\"description\":\"Updated\"}", "type": "text" }, { "key": "logo", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/api/brands/{{uuid}}" } },
+        { "name": "Activate brand", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/brands/{{uuid}}/activate" } },
+        { "name": "Deactivate brand", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/brands/{{uuid}}/deactivate" } },
+        { "name": "List brands", "request": { "method": "GET", "url": "{{baseUrl}}/api/brands?keyword=&status=ACTIVE&page=0&size=10&sortBy=createdAt&direction=desc" } },
+        { "name": "Delete brand", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/brands/{{uuid}}" } },
+        { "name": "Products by brand", "request": { "method": "GET", "url": "{{baseUrl}}/api/brands/{{uuid}}/products" } }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        { "name": "Create category", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"categoryName\": \"Laptops\",\n  \"description\": \"Laptop category\",\n  \"status\": \"ACTIVE\"\n}" }, "url": "{{baseUrl}}/categories" } },
+        { "name": "Update category info", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"cateId\": \"{{uuid}}\",\n  \"categoryName\": \"Updated category\",\n  \"description\": \"Updated\"\n}" }, "url": "{{baseUrl}}/categories/info" } },
+        { "name": "Activate category", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "\"{{uuid}}\"" }, "url": "{{baseUrl}}/categories/active" } },
+        { "name": "Deactivate category", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "\"{{uuid}}\"" }, "url": "{{baseUrl}}/categories/inactive" } },
+        { "name": "Delete category", "request": { "method": "DELETE", "url": "{{baseUrl}}/categories/{{uuid}}" } },
+        { "name": "List categories", "request": { "method": "GET", "url": "{{baseUrl}}/categories?search=&page=0&size=10" } },
+        { "name": "Get category", "request": { "method": "GET", "url": "{{baseUrl}}/categories/{{uuid}}" } },
+        { "name": "Products by category", "request": { "method": "GET", "url": "{{baseUrl}}/categories/{{uuid}}/products" } }
+      ]
+    },
+    {
+      "name": "Products and images",
+      "item": [
+        { "name": "Create product", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Demo laptop\",\n  \"description\": \"Demo product\",\n  \"price\": 1999.99,\n  \"stock\": 10,\n  \"brandId\": \"{{uuid}}\",\n  \"categoryId\": \"{{uuid}}\"\n}" }, "url": "{{baseUrl}}/api/products" } },
+        { "name": "Update product", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated laptop\",\n  \"description\": \"Updated\",\n  \"price\": 2099.99,\n  \"stock\": 8\n}" }, "url": "{{baseUrl}}/api/products/{{productId}}" } },
+        { "name": "Delete product", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}" } },
+        { "name": "Restore product", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/products/{{productId}}/restore" } },
+        { "name": "Adjust stock", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"type\": \"ADD\",\n  \"quantity\": 5\n}" }, "url": "{{baseUrl}}/api/products/{{productId}}/stock" } },
+        { "name": "Get product detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" } },
+        { "name": "List products", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?keyword=&categoryId=&brandId=&minPrice=&maxPrice=&status=ACTIVE&outOfStock=false&page=0&size=10&sortBy=createdAt&sortDir=desc&includeDeleted=false" } },
+        { "name": "Upload product image (multipart)", "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "" }, { "key": "isPrimary", "value": "false", "type": "text" }] }, "url": "{{baseUrl}}/api/products/{{productId}}/images" } },
+        { "name": "Delete product image", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}/images/{{imageId}}" } },
+        { "name": "Set primary image", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/products/{{productId}}/images/{{imageId}}/primary" } },
+        { "name": "List product images", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}/images" } }
+      ]
+    },
+    {
+      "name": "Cart and orders",
+      "item": [
+        { "name": "Get cart", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/cart" } },
+        { "name": "Add product to cart", "request": { "method": "PUT", "url": "{{baseUrl}}/api/v1/cart/product/{{productId}}" } },
+        { "name": "Delete product from cart", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/cart/product/{{productId}}" } },
+        { "name": "Update cart quantity", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/cart?cartItem={{uuid}}&quantity=2" } },
+        { "name": "Create order from cart", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"cartItemIds\": [\"{{uuid}}\"]\n}" }, "url": "{{baseUrl}}/api/v1/order/from-cart" } },
+        { "name": "Cancel order", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/order/{{orderId}}/cancel" } },
+        { "name": "Get order detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/order/{{orderId}}" } },
+        { "name": "Get my orders", "request": { "method": "GET", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": null,\n  \"userId\": null,\n  \"fromDate\": null,\n  \"toDate\": null\n}" }, "url": "{{baseUrl}}/api/v1/order?page=0&size=10" } },
+        { "name": "Get all orders (manager)", "request": { "method": "GET", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": null,\n  \"userId\": null,\n  \"fromDate\": null,\n  \"toDate\": null\n}" }, "url": "{{baseUrl}}/api/v1/order/admin?page=0&size=10" } },
+        { "name": "Update order status", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/order/admin/{{orderId}}?status=CONFIRMED" } },
+        { "name": "Order history", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/order/history?page=0&size=10" } },
+        { "name": "Batch update order status", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderIds\": [\"{{orderId}}\"],\n  \"newStatus\": \"CONFIRMED\"\n}" }, "url": "{{baseUrl}}/api/v1/order/admin/status" } }
+      ]
+    },
+    {
+      "name": "Payments and shipping",
+      "item": [
+        { "name": "Create payment", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"paymentMethod\": \"CASH\"\n}" }, "url": "{{baseUrl}}/payments" } },
+        { "name": "Process payment", "request": { "method": "POST", "url": "{{baseUrl}}/payments/{{paymentId}}/process" } },
+        { "name": "Confirm payment", "request": { "method": "POST", "url": "{{baseUrl}}/payments/{{paymentId}}/confirm" } },
+        { "name": "Get payment by order", "request": { "method": "GET", "url": "{{baseUrl}}/payments/order/{{orderId}}" } },
+        { "name": "Get payment receipt", "request": { "method": "GET", "url": "{{baseUrl}}/payments/{{paymentId}}/receipt" } },
+        { "name": "List payments", "request": { "method": "GET", "url": "{{baseUrl}}/payments?method=CASH&status=UNPAID&page=0&size=10" } },
+        { "name": "Create shipping", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"recipientName\": \"Nguyen Van A\",\n  \"recipientPhone\": \"0900000000\",\n  \"shippingAddress\": \"1 Example Street\",\n  \"shippingMethod\": \"STANDARD\"\n}" }, "url": "{{baseUrl}}/shippings" } },
+        { "name": "Preview shipping fee", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"shippingAddress\": \"1 Example Street\",\n  \"shippingMethod\": \"STANDARD\"\n}" }, "url": "{{baseUrl}}/shippings/fee" } },
+        { "name": "Update shipping status", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"SHIPPING\"\n}" }, "url": "{{baseUrl}}/shippings/{{shippingId}}/status" } },
+        { "name": "Track shipment", "request": { "method": "GET", "url": "{{baseUrl}}/shippings/{{shippingId}}/track" } },
+        { "name": "List shippings", "request": { "method": "GET", "url": "{{baseUrl}}/shippings?status=SHIPPING&page=0&size=10" } },
+        { "name": "Update actual delivery", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"actualDeliveryDate\": \"2026-10-01T12:00:00\"\n}" }, "url": "{{baseUrl}}/shippings/{{shippingId}}/actual-delivery" } },
+        { "name": "Get shipping by order", "request": { "method": "GET", "url": "{{baseUrl}}/shippings/order/{{orderId}}" } }
+      ]
+    },
+    {
+      "name": "Users and audit logs",
+      "item": [
+        { "name": "My profile", "request": { "method": "GET", "url": "{{baseUrl}}/users/my" } },
+        { "name": "Update my profile", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Nguyen Van A\",\n  \"username\": \"user01\",\n  \"address\": \"1 Example Street\",\n  \"phone\": \"0900000000\"\n}" }, "url": "{{baseUrl}}/users/update" } },
+        { "name": "Change password", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"oldPassword\": \"123456\",\n  \"newPassword\": \"654321\"\n}" }, "url": "{{baseUrl}}/users/change-password" } },
+        { "name": "Deactivate user", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "\"{{uuid}}\"" }, "url": "{{baseUrl}}/users/inactive-user" } },
+        { "name": "Activate user", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "\"{{uuid}}\"" }, "url": "{{baseUrl}}/users/active-user" } },
+        { "name": "Get user", "request": { "method": "GET", "url": "{{baseUrl}}/users/{{uuid}}" } },
+        { "name": "List users", "request": { "method": "GET", "url": "{{baseUrl}}/users?keyword=&role=CUSTOMER&page=0&size=10" } },
+        { "name": "List audit logs", "request": { "method": "GET", "url": "{{baseUrl}}/api/audit-logs?page=0&size=10" } },
+        { "name": "Get audit log", "request": { "method": "GET", "url": "{{baseUrl}}/api/audit-logs/{{logId}}" } },
+        { "name": "Audit logs by IP", "request": { "method": "GET", "url": "{{baseUrl}}/api/audit-logs/ip/127.0.0.1?page=0&size=10" } }
+      ]
+    },
+    {
+      "name": "Statistics",
+      "item": [
+        { "name": "Revenue statistics", "request": { "method": "GET", "url": "{{baseUrl}}/statistics/revenue?period=MONTH&from=2026-01-01T00:00:00&to=2026-12-31T23:59:59" } },
+        { "name": "Order statistics", "request": { "method": "GET", "url": "{{baseUrl}}/statistics/orders" } },
+        { "name": "Inventory statistics", "request": { "method": "GET", "url": "{{baseUrl}}/statistics/inventory?threshold=10" } },
+        { "name": "Best sellers", "request": { "method": "GET", "url": "{{baseUrl}}/statistics/best-sellers?limit=10" } },
+        { "name": "Revenue by category", "request": { "method": "GET", "url": "{{baseUrl}}/statistics/category-revenue" } },
+        { "name": "Revenue by brand", "request": { "method": "GET", "url": "{{baseUrl}}/statistics/brand-revenue" } }
+      ]
+    }
+  ]
+}
