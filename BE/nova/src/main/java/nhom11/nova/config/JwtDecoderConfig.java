@@ -1,4 +1,4 @@
-package nhom11.nova.security.config;
+package nhom11.nova.config;
 
 import com.nimbusds.jose.JOSEException;
 import lombok.RequiredArgsConstructor;

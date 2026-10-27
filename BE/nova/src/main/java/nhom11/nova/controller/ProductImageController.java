@@ -26,7 +26,7 @@ import java.util.UUID;
  * @created:
  */
 @RestController
-@RequestMapping("/api/products/{productId}/images")
+@RequestMapping("/products/{productId}/images")
 @RequiredArgsConstructor
 public class ProductImageController {
 
