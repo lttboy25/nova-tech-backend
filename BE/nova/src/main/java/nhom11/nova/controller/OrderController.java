@@ -19,7 +19,7 @@ import java.security.Principal;
  * Date: 17/09/2026
  */
 @RestController
-@RequestMapping("/api/v1/order")
+@RequestMapping("/order")
 @RequiredArgsConstructor
 public class OrderController {
     private final OrderService orderService;

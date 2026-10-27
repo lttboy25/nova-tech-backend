@@ -11,7 +11,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.dto.category.CategoryCreateRequest;
 import nhom11.nova.dto.category.CategoryResponse;
 import nhom11.nova.dto.category.CategoryUpdateInfoRequest;
@@ -31,9 +31,9 @@ public class CategoryServiceImpl implements CategoryService {
         private final ProductRepository productRepository;
 
         @Override
-        public Response<CategoryResponse> createCategory(CategoryCreateRequest categoryCreateRequest) {
+        public Responsed<CategoryResponse> createCategory(CategoryCreateRequest categoryCreateRequest) {
                 if (categoryRepository.existsByCategoryName(categoryCreateRequest.getCategoryName())) {
-                        return Response.<CategoryResponse>builder()
+                        return Responsed.<CategoryResponse>builder()
                                         .code(409)
                                         .message("The category existed!")
                                         .result(null)
@@ -48,7 +48,7 @@ public class CategoryServiceImpl implements CategoryService {
                                 .build();
 
                 categoryRepository.save(category);
-                return Response.<CategoryResponse>builder()
+                return Responsed.<CategoryResponse>builder()
                                 .code(200)
                                 .message("Create successfully")
                                 .result(
@@ -61,11 +61,11 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
-        public Response<CategoryResponse> updateInfoCategory(CategoryUpdateInfoRequest categoryUpdateInfoRequest) {
+        public Responsed<CategoryResponse> updateInfoCategory(CategoryUpdateInfoRequest categoryUpdateInfoRequest) {
                 Category category = categoryRepository.findById(categoryUpdateInfoRequest.getCateId()).orElse(null);
 
                 if (category == null) {
-                        return Response.<CategoryResponse>builder()
+                        return Responsed.<CategoryResponse>builder()
                                         .code(404)
                                         .message("Category not found")
                                         .result(null)
@@ -76,7 +76,7 @@ public class CategoryServiceImpl implements CategoryService {
                 category.setDescription(categoryUpdateInfoRequest.getDescription());
 
                 categoryRepository.save(category);
-                return Response.<CategoryResponse>builder()
+                return Responsed.<CategoryResponse>builder()
                                 .code(200)
                                 .message("Update successfully")
                                 .result(
@@ -89,11 +89,11 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
-        public Response<CategoryResponse> updateStatusCategory(CategoryUpdateStatus categoryUpdateStatus) {
+        public Responsed<CategoryResponse> updateStatusCategory(CategoryUpdateStatus categoryUpdateStatus) {
                 Category category = categoryRepository.findById(categoryUpdateStatus.getCateId()).orElse(null);
 
                 if (category == null) {
-                        return Response.<CategoryResponse>builder()
+                        return Responsed.<CategoryResponse>builder()
                                         .code(404)
                                         .message("Category not found")
                                         .result(null)
@@ -103,7 +103,7 @@ public class CategoryServiceImpl implements CategoryService {
                 category.setStatus(categoryUpdateStatus.getStatus());
 
                 categoryRepository.save(category);
-                return Response.<CategoryResponse>builder()
+                return Responsed.<CategoryResponse>builder()
                                 .code(200)
                                 .message("Update successfully")
                                 .result(
@@ -116,12 +116,12 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
-        public Response<Void> removeCategoryById(UUID id) {
+        public Responsed<Void> removeCategoryById(UUID id) {
 
                 Category category = categoryRepository.findById(id).orElse(null);
 
                 if (category == null) {
-                        return Response.<Void>builder()
+                        return Responsed.<Void>builder()
                                         .code(404)
                                         .message("Category not found")
                                         .result(null)
@@ -131,7 +131,7 @@ public class CategoryServiceImpl implements CategoryService {
                 boolean existedProductInCategory = productRepository.existsByCategory_CategoryId(id);
 
                 if (existedProductInCategory) {
-                        return Response.<Void>builder()
+                        return Responsed.<Void>builder()
                                         .code(400)
                                         .message("Cannot delete category: products still exist in this category")
                                         .result(null)
@@ -139,7 +139,7 @@ public class CategoryServiceImpl implements CategoryService {
                 }
 
                 categoryRepository.delete(category);
-                return Response.<Void>builder()
+                return Responsed.<Void>builder()
                                 .code(200)
                                 .message("Delete category successfully")
                                 .result(null)
@@ -147,7 +147,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
-        public Response<Page<CategoryResponse>> getCategories(String search, int page, int size) {
+        public Responsed<Page<CategoryResponse>> getCategories(String search, int page, int size) {
                 Pageable pageable = PageRequest.of(page, size, Sort.by("categoryName").ascending());
 
                 Page<Category> categoryPage = (search == null || search.isBlank())
@@ -160,7 +160,7 @@ public class CategoryServiceImpl implements CategoryService {
                                 .status(category.getStatus())
                                 .build());
 
-                return Response.<Page<CategoryResponse>>builder()
+                return Responsed.<Page<CategoryResponse>>builder()
                                 .code(200)
                                 .message("Get categories successfully")
                                 .result(responsePage)
@@ -168,18 +168,18 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
-        public Response<CategoryResponse> getCategoryById(UUID id) {
+        public Responsed<CategoryResponse> getCategoryById(UUID id) {
                 Category category = categoryRepository.findById(id).orElse(null);
 
                 if (category == null) {
-                        return Response.<CategoryResponse>builder()
+                        return Responsed.<CategoryResponse>builder()
                                         .code(404)
                                         .message("Category not found")
                                         .result(null)
                                         .build();
                 }
 
-                return Response.<CategoryResponse>builder()
+                return Responsed.<CategoryResponse>builder()
                                 .code(200)
                                 .message("")
                                 .result(
@@ -192,11 +192,11 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         @Override
-        public Response<List<ProductInCategoryResponse>> getProductsByCategory(UUID categoryId) {
+        public Responsed<List<ProductInCategoryResponse>> getProductsByCategory(UUID categoryId) {
                 boolean categoryExists = categoryRepository.existsById(categoryId);
 
                 if (!categoryExists) {
-                        return Response.<List<ProductInCategoryResponse>>builder()
+                        return Responsed.<List<ProductInCategoryResponse>>builder()
                                         .code(404)
                                         .message("Category not existed")
                                         .result(null)
@@ -216,7 +216,7 @@ public class CategoryServiceImpl implements CategoryService {
                                                 .build())
                                 .toList();
 
-                return Response.<List<ProductInCategoryResponse>>builder()
+                return Responsed.<List<ProductInCategoryResponse>>builder()
                                 .code(200)
                                 .message("Get categories by product successfully")
                                 .result(productResponses)

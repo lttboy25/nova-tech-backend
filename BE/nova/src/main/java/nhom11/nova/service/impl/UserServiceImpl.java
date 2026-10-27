@@ -1,7 +1,7 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.entity.User;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.repository.UserRepository;
@@ -47,12 +47,12 @@ public class UserServiceImpl implements UserService {
         }
 
         @Override
-        public Response<UserProfileResponse> myProfile() {
+        public Responsed<UserProfileResponse> myProfile() {
 
                 User userFinded = getCurrentUser();
 
                 if (userFinded != null) {
-                        return Response.<UserProfileResponse>builder()
+                        return Responsed.<UserProfileResponse>builder()
                                         .code(200)
                                         .message("")
                                         .result(
@@ -70,7 +70,7 @@ public class UserServiceImpl implements UserService {
                                                                         .build())
                                         .build();
                 }
-                return Response.<UserProfileResponse>builder()
+                return Responsed.<UserProfileResponse>builder()
                                 .code(404)
                                 .message("User not found")
                                 .result(null)
@@ -79,7 +79,7 @@ public class UserServiceImpl implements UserService {
         }
 
         @Override
-        public Response<UserProfileResponse> updateMyProfile(UpdateProfileRequest updateProfileRequest) {
+        public Responsed<UserProfileResponse> updateMyProfile(UpdateProfileRequest updateProfileRequest) {
 
                 User userFinded = getCurrentUser();
 
@@ -90,7 +90,7 @@ public class UserServiceImpl implements UserService {
                         userFinded.setPhone(updateProfileRequest.getPhone());
                         userRepository.save(userFinded);
 
-                        return Response.<UserProfileResponse>builder()
+                        return Responsed.<UserProfileResponse>builder()
                                         .code(200)
                                         .message("")
                                         .result(
@@ -107,7 +107,7 @@ public class UserServiceImpl implements UserService {
                                                                         .build())
                                         .build();
                 }
-                return Response.<UserProfileResponse>builder()
+                return Responsed.<UserProfileResponse>builder()
                                 .code(404)
                                 .message("User not found")
                                 .result(null)
@@ -116,7 +116,7 @@ public class UserServiceImpl implements UserService {
         }
 
         @Override
-        public Response<Void> changePassword(ChangePasswordRequest changePasswordRequest) {
+        public Responsed<Void> changePassword(ChangePasswordRequest changePasswordRequest) {
                 User user = getCurrentUser();
 
                 boolean isOldPasswordCorrect = passwordEncoder.matches(
@@ -124,7 +124,7 @@ public class UserServiceImpl implements UserService {
                                 user.getPassword());
 
                 if (!isOldPasswordCorrect) {
-                        return Response.<Void>builder()
+                        return Responsed.<Void>builder()
                                         .code(400)
                                         .message("Your current password is incorrect")
                                         .result(null)
@@ -135,7 +135,7 @@ public class UserServiceImpl implements UserService {
 
                 userRepository.save(user);
 
-                return Response.<Void>builder()
+                return Responsed.<Void>builder()
                                 .code(200)
                                 .message("Password changed successfully")
                                 .result(null)
@@ -143,14 +143,14 @@ public class UserServiceImpl implements UserService {
         }
 
         @Override
-        public Response<UserProfileResponse> updateUserStatus(
+        public Responsed<UserProfileResponse> updateUserStatus(
                 UpdateUserStatusRequest updateAccountStatusRequestupdateProfileRequest) {
                 User userFinded = userRepository.findById(updateAccountStatusRequestupdateProfileRequest.getId())
                                 .orElseThrow(() -> new RuntimeException("User not found"));
                 userFinded.setStatus(updateAccountStatusRequestupdateProfileRequest.getStatus());
                 userRepository.save(userFinded);
 
-                return Response.<UserProfileResponse>builder()
+                return Responsed.<UserProfileResponse>builder()
                                 .code(200)
                                 .message("")
                                 .result(
@@ -170,12 +170,12 @@ public class UserServiceImpl implements UserService {
         }
 
         @Override
-        public Response<UserProfileResponse> getUserById(UUID id) {
+        public Responsed<UserProfileResponse> getUserById(UUID id) {
                 User userFinded = userRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("User not found"));
                 System.out.println(userFinded.getPhone());
                 System.out.println(userFinded.getUsername());
-                return Response.<UserProfileResponse>builder()
+                return Responsed.<UserProfileResponse>builder()
                                 .code(200)
                                 .message("")
                                 .result(
@@ -194,7 +194,7 @@ public class UserServiceImpl implements UserService {
         }
 
         @Override
-        public Response<Page<UserProfileResponse>> getUsers(
+        public Responsed<Page<UserProfileResponse>> getUsers(
                 String keyword,
                 UserRole role,
                 int page,
@@ -221,7 +221,7 @@ public class UserServiceImpl implements UserService {
                                 .createAt(user.getCreatedAt())
                                 .build());
 
-                return Response.<Page<UserProfileResponse>>builder()
+                return Responsed.<Page<UserProfileResponse>>builder()
                                 .code(200)
                                 .message("Get users successfully")
                                 .result(result)

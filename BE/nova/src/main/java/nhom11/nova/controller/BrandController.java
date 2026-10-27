@@ -23,7 +23,7 @@ import java.util.UUID;
  * MODULE 2, 3, 4, 5, 7, 8 (đã xác nhận qua hội thoại)
  */
 @RestController
-@RequestMapping("/api/brands")
+@RequestMapping("/brands")
 @RequiredArgsConstructor
 public class BrandController {
 

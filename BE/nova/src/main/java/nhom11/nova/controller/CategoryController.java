@@ -9,7 +9,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.dto.category.CategoryCreateRequest;
 import nhom11.nova.dto.category.CategoryResponse;
 import nhom11.nova.dto.category.CategoryUpdateInfoRequest;
@@ -27,66 +27,66 @@ public class CategoryController {
 
     @PreAuthorize("hasRole('MANAGER')")
     @PostMapping
-    public ResponseEntity<Response<CategoryResponse>> createCategory(
+    public ResponseEntity<Responsed<CategoryResponse>> createCategory(
             @RequestBody CategoryCreateRequest categoryCreateRequest) {
-        Response<CategoryResponse> response = categoryService.createCategory(categoryCreateRequest);
-        return ResponseEntity.status(response.getCode()).body(response);
+        Responsed<CategoryResponse> responsed = categoryService.createCategory(categoryCreateRequest);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
     @PutMapping("/info")
-    public ResponseEntity<Response<CategoryResponse>> updateInfoCategory(
+    public ResponseEntity<Responsed<CategoryResponse>> updateInfoCategory(
             @RequestBody CategoryUpdateInfoRequest categoryUpdateInfoRequest) {
-        Response<CategoryResponse> response = categoryService.updateInfoCategory(categoryUpdateInfoRequest);
-        return ResponseEntity.status(response.getCode()).body(response);
+        Responsed<CategoryResponse> responsed = categoryService.updateInfoCategory(categoryUpdateInfoRequest);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
     @PutMapping("/active")
-    public ResponseEntity<Response<CategoryResponse>> activeCategory(
+    public ResponseEntity<Responsed<CategoryResponse>> activeCategory(
             @RequestBody UUID id) {
-        Response<CategoryResponse> response = categoryService.updateStatusCategory(
+        Responsed<CategoryResponse> responsed = categoryService.updateStatusCategory(
                 CategoryUpdateStatus.builder().cateId(id).status(CategoryStatus.ACTIVE).build());
-        return ResponseEntity.status(response.getCode()).body(response);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
     @PutMapping("/inactive")
-    public ResponseEntity<Response<CategoryResponse>> inactiveCategory(
+    public ResponseEntity<Responsed<CategoryResponse>> inactiveCategory(
             @RequestBody UUID id) {
-        Response<CategoryResponse> response = categoryService.updateStatusCategory(
+        Responsed<CategoryResponse> responsed = categoryService.updateStatusCategory(
                 CategoryUpdateStatus.builder().cateId(id).status(CategoryStatus.INACTIVE).build());
-        return ResponseEntity.status(response.getCode()).body(response);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Response<Void>> removeCategoryById(
+    public ResponseEntity<Responsed<Void>> removeCategoryById(
             @PathVariable UUID id) {
-        Response<Void> response = categoryService.removeCategoryById(id);
-        return ResponseEntity.status(response.getCode()).body(response);
+        Responsed<Void> responsed = categoryService.removeCategoryById(id);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @GetMapping
-    public ResponseEntity<Response<Page<CategoryResponse>>> getCategories(
+    public ResponseEntity<Responsed<Page<CategoryResponse>>> getCategories(
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Response<Page<CategoryResponse>> response = categoryService.getCategories(search, page, size);
-        return ResponseEntity.status(response.getCode()).body(response);
+        Responsed<Page<CategoryResponse>> responsed = categoryService.getCategories(search, page, size);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Response<CategoryResponse>> getCategoryById(
+    public ResponseEntity<Responsed<CategoryResponse>> getCategoryById(
             @PathVariable UUID id) {
-        Response<CategoryResponse> response = categoryService.getCategoryById(id);
-        return ResponseEntity.status(response.getCode()).body(response);
+        Responsed<CategoryResponse> responsed = categoryService.getCategoryById(id);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 
     @GetMapping("/{id}/products")
-    public ResponseEntity<Response<List<ProductInCategoryResponse>>> getProductsByCategory(
+    public ResponseEntity<Responsed<List<ProductInCategoryResponse>>> getProductsByCategory(
             @PathVariable UUID id) {
-        Response<List<ProductInCategoryResponse>> response = categoryService.getProductsByCategory(id);
-        return ResponseEntity.status(response.getCode()).body(response);
+        Responsed<List<ProductInCategoryResponse>> responsed = categoryService.getProductsByCategory(id);
+        return ResponseEntity.status(responsed.getCode()).body(responsed);
     }
 }

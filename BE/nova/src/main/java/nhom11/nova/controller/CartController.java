@@ -14,7 +14,7 @@ import java.util.UUID;
  * Date: 10/09/2026
  */
 @RestController
-@RequestMapping("/api/v1/cart")
+@RequestMapping("/cart")
 @RequiredArgsConstructor
 public class CartController {
     private final CartService cartService;
