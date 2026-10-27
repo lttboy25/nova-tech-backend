@@ -1,7 +1,7 @@
 package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.enums.UserStatus;
 import nhom11.nova.dto.user.ChangePasswordRequest;
@@ -24,23 +24,23 @@ public class UserController {
     private final UserServiceImpl userService;
 
     @GetMapping("/my")
-    public Response<UserProfileResponse> myProfile() {
+    public Responsed<UserProfileResponse> myProfile() {
         return userService.myProfile();
     }
 
     @PutMapping("/update")
-    public Response<UserProfileResponse> updateMyProfile(@RequestBody UpdateProfileRequest updateProfileRequest) {
+    public Responsed<UserProfileResponse> updateMyProfile(@RequestBody UpdateProfileRequest updateProfileRequest) {
         return userService.updateMyProfile(updateProfileRequest);
     }
 
     @PutMapping("/change-password")
-    public Response<Void> changePassword(@RequestBody ChangePasswordRequest changePasswordRequest) {
+    public Responsed<Void> changePassword(@RequestBody ChangePasswordRequest changePasswordRequest) {
         return userService.changePassword(changePasswordRequest);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
     @PutMapping("/inactive-user")
-    public Response<UserProfileResponse> inactiveUser(@RequestBody UUID id) {
+    public Responsed<UserProfileResponse> inactiveUser(@RequestBody UUID id) {
         return userService.updateUserStatus(
                 UpdateUserStatusRequest.builder()
                         .id(id)
@@ -50,7 +50,7 @@ public class UserController {
 
     @PreAuthorize("hasRole('MANAGER')")
     @PutMapping("/active-user")
-    public Response<UserProfileResponse> activeUser(@RequestBody UUID id) {
+    public Responsed<UserProfileResponse> activeUser(@RequestBody UUID id) {
         return userService.updateUserStatus(
                 UpdateUserStatusRequest.builder()
                         .id(id)
@@ -62,13 +62,13 @@ public class UserController {
     // SELECT BIN_TO_UUID(user_id) AS user_id FROM users LIMIT 1;
     @PreAuthorize("hasRole('MANAGER')")
     @GetMapping("/{id}")
-    public Response<UserProfileResponse> getUserById(@PathVariable UUID id) {
+    public Responsed<UserProfileResponse> getUserById(@PathVariable UUID id) {
         return userService.getUserById(id);
     }
 
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<Page<UserProfileResponse>> getUsers(
+    public Responsed<Page<UserProfileResponse>> getUsers(
             @RequestParam(defaultValue = "") String keyword,
             @RequestParam(required = false) UserRole role,
             @RequestParam(defaultValue = "0") int page,

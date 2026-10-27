@@ -1,6 +1,8 @@
-package nhom11.nova.security.config;
+package nhom11.nova.config;
 
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.exception.JwtAccessDeniedHandler;
+import nhom11.nova.exception.JwtAuthenticationEntryPoint;
 import nhom11.nova.service.impl.UserDetailServiceCustomizeImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,6 +35,9 @@ public class SecurityConfig {
             "/auth/logout",
             "/auth/refresh",
             "/auth/register",
+            "/auth/register-manager",
+            "/auth/forgot-password",
+            "/auth/verify-otp",
 
             "/categories/{id}/products",
             "/categories/{id}",
@@ -41,6 +46,8 @@ public class SecurityConfig {
 
     private final UserDetailServiceCustomizeImpl userDetailsService;
     private final JwtDecoderConfig jwtDecoderConfig;
+    private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -54,8 +61,13 @@ public class SecurityConfig {
                         .jwt(jwtConfigurer -> jwtConfigurer
                                 .decoder(jwtDecoderConfig)
                                 .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                        .accessDeniedHandler(jwtAccessDeniedHandler))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                        .accessDeniedHandler(jwtAccessDeniedHandler)
                 );
+
         return http.build();
     }
 
