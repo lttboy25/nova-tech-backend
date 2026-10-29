@@ -1,7 +1,7 @@
 package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.dto.response.BestSellerResponse;
 import nhom11.nova.dto.response.GroupRevenueResponse;
 import nhom11.nova.dto.response.InventoryStatisticsResponse;
@@ -37,11 +37,11 @@ public class StatisticsController {
      */
     @GetMapping("/revenue")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<RevenueStatisticsResponse>> getRevenueStatistics(
+    public Responsed<List<RevenueStatisticsResponse>> getRevenueStatistics(
             @RequestParam(defaultValue = "MONTH") RevenuePeriod period,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to) {
-        return Response.<List<RevenueStatisticsResponse>>builder()
+        return Responsed.<List<RevenueStatisticsResponse>>builder()
                 .result(statisticsService.getRevenueStatistics(period, from, to))
                 .build();
     }
@@ -51,8 +51,8 @@ public class StatisticsController {
      */
     @GetMapping("/orders")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<OrderStatusStatisticsResponse>> getOrderStatusStatistics() {
-        return Response.<List<OrderStatusStatisticsResponse>>builder()
+    public Responsed<List<OrderStatusStatisticsResponse>> getOrderStatusStatistics() {
+        return Responsed.<List<OrderStatusStatisticsResponse>>builder()
                 .result(statisticsService.getOrderStatusStatistics())
                 .build();
     }
@@ -62,9 +62,9 @@ public class StatisticsController {
      */
     @GetMapping("/inventory")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<InventoryStatisticsResponse>> getInventoryStatistics(
+    public Responsed<List<InventoryStatisticsResponse>> getInventoryStatistics(
             @RequestParam(defaultValue = "10") int threshold) {
-        return Response.<List<InventoryStatisticsResponse>>builder()
+        return Responsed.<List<InventoryStatisticsResponse>>builder()
                 .result(statisticsService.getInventoryStatistics(threshold))
                 .build();
     }
@@ -74,9 +74,9 @@ public class StatisticsController {
      */
     @GetMapping("/best-sellers")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<BestSellerResponse>> getBestSellers(
+    public Responsed<List<BestSellerResponse>> getBestSellers(
             @RequestParam(defaultValue = "10") int limit) {
-        return Response.<List<BestSellerResponse>>builder()
+        return Responsed.<List<BestSellerResponse>>builder()
                 .result(statisticsService.getBestSellers(limit))
                 .build();
     }
@@ -86,8 +86,8 @@ public class StatisticsController {
      */
     @GetMapping("/category-revenue")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<GroupRevenueResponse>> getRevenueByCategory() {
-        return Response.<List<GroupRevenueResponse>>builder()
+    public Responsed<List<GroupRevenueResponse>> getRevenueByCategory() {
+        return Responsed.<List<GroupRevenueResponse>>builder()
                 .result(statisticsService.getRevenueByCategory())
                 .build();
     }
@@ -97,8 +97,8 @@ public class StatisticsController {
      */
     @GetMapping("/brand-revenue")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<GroupRevenueResponse>> getRevenueByBrand() {
-        return Response.<List<GroupRevenueResponse>>builder()
+    public Responsed<List<GroupRevenueResponse>> getRevenueByBrand() {
+        return Responsed.<List<GroupRevenueResponse>>builder()
                 .result(statisticsService.getRevenueByBrand())
                 .build();
     }

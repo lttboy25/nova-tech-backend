@@ -1,7 +1,7 @@
 package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.enums.PaymentMethod;
 import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.dto.PaymentCreateRequest;
@@ -39,8 +39,8 @@ public class PaymentController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<PaymentResponse> createPayment(@RequestBody PaymentCreateRequest request) {
-        return Response.<PaymentResponse>builder()
+    public Responsed<PaymentResponse> createPayment(@RequestBody PaymentCreateRequest request) {
+        return Responsed.<PaymentResponse>builder()
                 .result(paymentService.createPayment(request))
                 .build();
     }
@@ -50,8 +50,8 @@ public class PaymentController {
      */
     @PostMapping("/{paymentId}/process")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<PaymentResponse> processPayment(@PathVariable UUID paymentId) {
-        return Response.<PaymentResponse>builder()
+    public Responsed<PaymentResponse> processPayment(@PathVariable UUID paymentId) {
+        return Responsed.<PaymentResponse>builder()
                 .result(paymentService.processPayment(paymentId))
                 .build();
     }
@@ -61,8 +61,8 @@ public class PaymentController {
      */
     @PostMapping("/{paymentId}/confirm")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<PaymentResponse> confirmPayment(@PathVariable UUID paymentId) {
-        return Response.<PaymentResponse>builder()
+    public Responsed<PaymentResponse> confirmPayment(@PathVariable UUID paymentId) {
+        return Responsed.<PaymentResponse>builder()
                 .result(paymentService.confirmPayment(paymentId))
                 .build();
     }
@@ -72,8 +72,8 @@ public class PaymentController {
      */
     @GetMapping("/order/{orderId}")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<PaymentResponse> getByOrderId(@PathVariable String orderId) {
-        return Response.<PaymentResponse>builder()
+    public Responsed<PaymentResponse> getByOrderId(@PathVariable String orderId) {
+        return Responsed.<PaymentResponse>builder()
                 .result(paymentService.getByOrderId(orderId))
                 .build();
     }
@@ -83,8 +83,8 @@ public class PaymentController {
      */
     @GetMapping("/{paymentId}/receipt")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<ReceiptResponse> getReceipt(@PathVariable UUID paymentId) {
-        return Response.<ReceiptResponse>builder()
+    public Responsed<ReceiptResponse> getReceipt(@PathVariable UUID paymentId) {
+        return Responsed.<ReceiptResponse>builder()
                 .result(paymentService.getReceipt(paymentId))
                 .build();
     }
@@ -94,14 +94,14 @@ public class PaymentController {
      */
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<Page<PaymentResponse>> getPayments(
+    public Responsed<Page<PaymentResponse>> getPayments(
             @RequestParam(required = false) PaymentMethod method,
             @RequestParam(required = false) PaymentStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);
 
-        return Response.<Page<PaymentResponse>>builder()
+        return Responsed.<Page<PaymentResponse>>builder()
                 .result(paymentService.getPayments(method, status, pageable))
                 .build();
     }
