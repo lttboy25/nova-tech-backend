@@ -50,7 +50,7 @@ public class ReceiptServiceImpl implements ReceiptService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(()-> new RuntimeException("Không tìm thấy user với email: "+ email));
 
-        Receipt receipt = receiptRepository.findByPaymentOrderOrderId(orderId)
+        Receipt receipt = receiptRepository.findByPayment_Order_OrderId(orderId)
                 .orElseThrow(()-> new RuntimeException("Không tìm thấy hóa đơn với orderId: "+ orderId));
 
         boolean isAuthor = receipt.getPayment().getOrder().getUser().getId().equals(user.getId());

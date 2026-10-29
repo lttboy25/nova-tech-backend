@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter;
  */
 @Service
 @RequiredArgsConstructor
-public class PDFServiceImpl implements PDFService {
+public class PDFServiceImpl implements PDFService{
 
     @Override
     public byte[] generateReceiptPDF(Receipt receipt) {
