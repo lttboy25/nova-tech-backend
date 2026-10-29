@@ -1,7 +1,7 @@
 package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.dto.ActualDeliveryUpdateRequest;
 import nhom11.nova.dto.ShippingCreateRequest;
@@ -43,8 +43,8 @@ public class ShippingController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<ShippingResponse> createShipping(@RequestBody ShippingCreateRequest request) {
-        return Response.<ShippingResponse>builder()
+    public Responsed<ShippingResponse> createShipping(@RequestBody ShippingCreateRequest request) {
+        return Responsed.<ShippingResponse>builder()
                 .result(shippingService.createShipping(request))
                 .build();
     }
@@ -54,8 +54,8 @@ public class ShippingController {
      */
     @PostMapping("/fee")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<BigDecimal> previewShippingFee(@RequestBody ShippingFeeRequest request) {
-        return Response.<BigDecimal>builder()
+    public Responsed<BigDecimal> previewShippingFee(@RequestBody ShippingFeeRequest request) {
+        return Responsed.<BigDecimal>builder()
                 .result(shippingService.previewShippingFee(request))
                 .build();
     }
@@ -65,9 +65,9 @@ public class ShippingController {
      */
     @PatchMapping("/{shippingId}/status")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<ShippingResponse> updateStatus(@PathVariable UUID shippingId,
+    public Responsed<ShippingResponse> updateStatus(@PathVariable UUID shippingId,
                                                     @RequestBody ShippingStatusUpdateRequest request) {
-        return Response.<ShippingResponse>builder()
+        return Responsed.<ShippingResponse>builder()
                 .result(shippingService.updateStatus(shippingId, request))
                 .build();
     }
@@ -77,8 +77,8 @@ public class ShippingController {
      */
     @GetMapping("/{shippingId}/track")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<ShippingTrackResponse> trackShipment(@PathVariable UUID shippingId) {
-        return Response.<ShippingTrackResponse>builder()
+    public Responsed<ShippingTrackResponse> trackShipment(@PathVariable UUID shippingId) {
+        return Responsed.<ShippingTrackResponse>builder()
                 .result(shippingService.trackShipment(shippingId))
                 .build();
     }
@@ -88,13 +88,13 @@ public class ShippingController {
      */
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<Page<ShippingResponse>> getShippings(
+    public Responsed<Page<ShippingResponse>> getShippings(
             @RequestParam(required = false) ShippingStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);
 
-        return Response.<Page<ShippingResponse>>builder()
+        return Responsed.<Page<ShippingResponse>>builder()
                 .result(shippingService.getShippings(status, pageable))
                 .build();
     }
@@ -104,10 +104,10 @@ public class ShippingController {
      */
     @PatchMapping("/{shippingId}/actual-delivery")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<ShippingResponse> updateActualDeliveryDate(
+    public Responsed<ShippingResponse> updateActualDeliveryDate(
             @PathVariable UUID shippingId,
             @RequestBody ActualDeliveryUpdateRequest request) {
-        return Response.<ShippingResponse>builder()
+        return Responsed.<ShippingResponse>builder()
                 .result(shippingService.updateActualDeliveryDate(shippingId, request))
                 .build();
     }
@@ -117,8 +117,8 @@ public class ShippingController {
      */
     @GetMapping("/order/{orderId}")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<ShippingResponse> getByOrderId(@PathVariable String orderId) {
-        return Response.<ShippingResponse>builder()
+    public Responsed<ShippingResponse> getByOrderId(@PathVariable String orderId) {
+        return Responsed.<ShippingResponse>builder()
                 .result(shippingService.getByOrderId(orderId))
                 .build();
     }

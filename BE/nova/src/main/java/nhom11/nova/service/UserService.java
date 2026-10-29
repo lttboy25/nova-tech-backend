@@ -1,6 +1,6 @@
 package nhom11.nova.service;
 
-import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.auth.response.Responsed;
 import nhom11.nova.dto.user.ChangePasswordRequest;
 import nhom11.nova.dto.user.UpdateProfileRequest;
 import nhom11.nova.dto.user.UpdateUserStatusRequest;
@@ -14,18 +14,18 @@ import java.util.UUID;
 public interface UserService {
     User getCurrentUser();
 
-    Response<UserProfileResponse> myProfile();
+    Responsed<UserProfileResponse> myProfile();
 
-    Response<UserProfileResponse> updateMyProfile(UpdateProfileRequest updateProfileRequest);
+    Responsed<UserProfileResponse> updateMyProfile(UpdateProfileRequest updateProfileRequest);
 
-    Response<Void> changePassword(ChangePasswordRequest changePasswordRequest);
+    Responsed<Void> changePassword(ChangePasswordRequest changePasswordRequest);
 
-    Response<UserProfileResponse> updateUserStatus(
+    Responsed<UserProfileResponse> updateUserStatus(
             UpdateUserStatusRequest updateAccountStatusRequestupdateProfileRequest);
 
-    Response<UserProfileResponse> getUserById(UUID id);
+    Responsed<UserProfileResponse> getUserById(UUID id);
 
-    Response<Page<UserProfileResponse>> getUsers(
+    Responsed<Page<UserProfileResponse>> getUsers(
             String keyword,
             UserRole role,
             int page,

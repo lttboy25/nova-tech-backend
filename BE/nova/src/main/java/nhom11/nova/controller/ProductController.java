@@ -19,7 +19,7 @@ import java.util.UUID;
  * cùng @RequestMapping("/api/products").
  */
 @RestController
-@RequestMapping("/api/products")
+@RequestMapping("/products")
 @RequiredArgsConstructor
 public class ProductController {
 
