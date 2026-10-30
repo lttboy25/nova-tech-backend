@@ -1,10 +1,4 @@
-/*
- * @ (#) ProductImageServiceImpl.java       1.0
- *
- * Copyright (c) 2026 IUH. All rights reserved
- */
 package nhom11.nova.service.impl;
-
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
@@ -14,11 +8,8 @@ import nhom11.nova.dto.product.ProductImageResponse;
 import nhom11.nova.entity.Product;
 import nhom11.nova.entity.ProductImage;
 import nhom11.nova.enums.ProductStatus;
-import nhom11.nova.exception.product.ProductDeletedException;
-import nhom11.nova.exception.product.ProductNotFoundException;
-import nhom11.nova.exception.productImage.ImageUploadFailedException;
-import nhom11.nova.exception.productImage.MaxImageCountExceededException;
-import nhom11.nova.exception.productImage.ProductImageNotFoundException;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.ProductImageRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.ProductImageService;
@@ -32,13 +23,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/*
- * @description:
- * @author: Duc Thuan
- * @date: 27/9/2026
- * @version:    1.0
- * @created:
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -46,7 +30,7 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     private static final int MAX_IMAGES_PER_PRODUCT = 5;
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    private static final long MAX_FILE_SIZE = 5L * 1024 * 1024; // 5MB
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
@@ -56,17 +40,18 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional
     public ProductImageResponse uploadImage(UUID productId, MultipartFile file, boolean isPrimary) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
         if (product.getStatus() == ProductStatus.INACTIVE) {
-            throw new ProductDeletedException(productId);
+            throw new AppException(ErrorCode.PRODUCT_DELETED);
         }
 
         validateFile(file);
 
         long currentCount = productImageRepository.countByProduct_ProductId(productId);
         if (currentCount >= MAX_IMAGES_PER_PRODUCT) {
-            throw new MaxImageCountExceededException(productId, MAX_IMAGES_PER_PRODUCT);
+            throw new AppException(ErrorCode.MAX_IMAGE_COUNT_EXCEEDED,
+                    "Mỗi sản phẩm tối đa " + MAX_IMAGES_PER_PRODUCT + " ảnh");
         }
 
         Map<?, ?> uploadResult;
@@ -74,14 +59,16 @@ public class ProductImageServiceImpl implements ProductImageService {
             uploadResult = cloudinary.uploader().upload(file.getBytes(),
                     ObjectUtils.asMap("folder", "products/" + productId));
         } catch (IOException ex) {
-            throw new ImageUploadFailedException(productId, ex.getMessage());
+            // Chi tiết lỗi chỉ ghi log, không trả cho client
+            log.error("Upload ảnh sản phẩm {} thất bại: {}", productId, ex.getMessage(), ex);
+            throw new AppException(ErrorCode.IMAGE_UPLOAD_FAILED);
         }
 
         String imageUrl = (String) uploadResult.get("secure_url");
         String publicId = (String) uploadResult.get("public_id");
 
-        // Nếu ảnh mới được đặt làm primary, bỏ cờ primary của ảnh cũ (chỉ 1 ảnh primary/sản phẩm)
-        boolean shouldBePrimary = isPrimary || currentCount == 0; // ảnh đầu tiên tự động là primary
+        // Chỉ 1 ảnh primary/sản phẩm; ảnh đầu tiên tự động là primary
+        boolean shouldBePrimary = isPrimary || currentCount == 0;
         if (shouldBePrimary) {
             productImageRepository.findByProduct_ProductIdAndIsPrimaryTrue(productId)
                     .ifPresent(old -> {
@@ -97,41 +84,19 @@ public class ProductImageServiceImpl implements ProductImageService {
                 .product(product)
                 .build();
 
-        ProductImage saved = productImageRepository.save(image);
-
-        return ProductImageResponse.builder()
-                .imageId(saved.getImageId())
-                .imageUrl(saved.getImageUrl())
-                .publicId(saved.getPublicId())
-                .isPrimary(saved.getIsPrimary())
-                .build();
-    }
-
-    private void validateFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File ảnh không được để trống");
-        }
-        if (!ALLOWED_CONTENT_TYPES.contains(file.getContentType())) {
-            throw new IllegalArgumentException("Chỉ chấp nhận ảnh JPEG, PNG, WEBP");
-        }
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException("Ảnh vượt quá dung lượng cho phép (5MB)");
-        }
+        return toResponse(productImageRepository.save(image));
     }
 
     @Override
     @Transactional
     public void deleteImage(UUID productId, UUID imageId) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
-
-        ProductImage image = productImageRepository.findById(imageId)
-                .filter(img -> img.getProduct().getProductId().equals(productId))
-                .orElseThrow(() -> new ProductImageNotFoundException(productId, imageId));
+        ensureProductExists(productId);
+        ProductImage image = findImageOfProduct(productId, imageId);
 
         try {
             cloudinary.uploader().destroy(image.getPublicId(), ObjectUtils.emptyMap());
         } catch (IOException ex) {
+            // Lỗi dọn Cloudinary chỉ ghi log, không làm hỏng request
             log.warn("Xóa ảnh trên Cloudinary thất bại cho publicId={}: {}", image.getPublicId(), ex.getMessage());
         }
 
@@ -150,15 +115,11 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Override
     @Transactional
     public void setPrimaryImage(UUID productId, UUID imageId) {
-        productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
-
-        ProductImage image = productImageRepository.findById(imageId)
-                .filter(img -> img.getProduct().getProductId().equals(productId))
-                .orElseThrow(() -> new ProductImageNotFoundException(productId, imageId));
+        ensureProductExists(productId);
+        ProductImage image = findImageOfProduct(productId, imageId);
 
         if (Boolean.TRUE.equals(image.getIsPrimary())) {
-            return; // đã là primary rồi, idempotent, không cần làm gì thêm
+            return; // đã là primary rồi, idempotent
         }
 
         productImageRepository.findByProduct_ProductIdAndIsPrimaryTrue(productId)
@@ -174,17 +135,46 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Override
     @Transactional(readOnly = true)
     public List<ProductImageResponse> getImagesByProduct(UUID productId) {
-        productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
+        ensureProductExists(productId);
 
         return productImageRepository.findByProduct_ProductIdOrderByIsPrimaryDesc(productId)
                 .stream()
-                .map(img -> ProductImageResponse.builder()
-                        .imageId(img.getImageId())
-                        .imageUrl(img.getImageUrl())
-                        .publicId(img.getPublicId())
-                        .isPrimary(img.getIsPrimary())
-                        .build())
+                .map(this::toResponse)
                 .toList();
+    }
+
+    private void validateFile(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_IMAGE_FILE, "File ảnh không được để trống");
+        }
+        // Set.of(...).contains(null) ném NullPointerException, nên phải kiểm tra null trước
+        String contentType = file.getContentType();
+        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {
+            throw new AppException(ErrorCode.INVALID_IMAGE_FILE);
+        }
+        if (file.getSize() > MAX_FILE_SIZE) {
+            throw new AppException(ErrorCode.IMAGE_TOO_LARGE);
+        }
+    }
+
+    private void ensureProductExists(UUID productId) {
+        if (!productRepository.existsById(productId)) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
+        }
+    }
+
+    private ProductImage findImageOfProduct(UUID productId, UUID imageId) {
+        return productImageRepository.findById(imageId)
+                .filter(img -> img.getProduct().getProductId().equals(productId))
+                .orElseThrow(() -> new AppException(ErrorCode.IMAGE_NOT_FOUND));
+    }
+
+    private ProductImageResponse toResponse(ProductImage img) {
+        return ProductImageResponse.builder()
+                .imageId(img.getImageId())
+                .imageUrl(img.getImageUrl())
+                .publicId(img.getPublicId())
+                .isPrimary(img.getIsPrimary())
+                .build();
     }
 }
