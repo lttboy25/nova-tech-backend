@@ -10,8 +10,9 @@ import lombok.NoArgsConstructor;
 @Data
 @Builder
 public class RegisterRequest {
-    private String username;
     private String fullname;
     private String email;
+    private String phone;
+    private String address;
     private String password;
 }

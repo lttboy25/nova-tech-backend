@@ -1,13 +1,19 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.ai.event.AiEventPublisher;
+import nhom11.nova.ai.event.InteractionType;
 import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
 import nhom11.nova.enums.OrderStatus;
+import nhom11.nova.enums.ProductStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.mapper.OrderDetailMapper;
 import nhom11.nova.mapper.OrderMapper;
 import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.OrderRepository;
+import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.repository.specification.OrderSpecification;
 import nhom11.nova.service.OrderService;
@@ -35,6 +41,8 @@ public class OrderServiceImpl implements OrderService {
     private final OrderDetailMapper orderDetailMapper;
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
+    private final AiEventPublisher aiEvents;
+    private final ProductRepository productRepository;
 
     private String generateOrderId(){
         String date = LocalDateTime.now()
@@ -83,16 +91,12 @@ public class OrderServiceImpl implements OrderService {
                     order.addOrderDetail(orderDetail);
                     item.getProduct().updateStock(-item.getQuantity());
                     cart.removeItem(item);
+                    aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
                 });
 
         order.calculateTotal();
 
         return orderMapper.toOrderResponseDTO(orderRepository.save(order));
-    }
-
-    @Override
-    public OrderResponseDTO buyNow(String phone, OrderBuyNowRequestDTO requestDTO) {
-        return null;
     }
 
     @Override
@@ -206,5 +210,30 @@ public class OrderServiceImpl implements OrderService {
                 .stream()
                 .map(orderMapper::toOrderSummaryResponseDTO)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO req) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        if (req.getQuantity() == null || req.getQuantity() < 1)
+            throw new AppException(ErrorCode.INVALID_QUANTITY);
+
+        Product product = productRepository.findByIdForUpdate(req.getProductId())   // khoá dòng, chống bán lố
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+        if (product.getStatus() == ProductStatus.INACTIVE) throw new AppException(ErrorCode.PRODUCT_DELETED);
+        if (product.getStock() < req.getQuantity()) throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
+
+        Order order = Order.builder().orderId(generateOrderId()).user(user).build();
+        OrderDetail detail = OrderDetail.builder()
+                .product(product).quantity(req.getQuantity()).unitPrice(product.getPrice()).build();
+        detail.calculateSubtotal();
+        order.addOrderDetail(detail);
+        product.updateStock(-req.getQuantity());
+        order.calculateTotal();
+
+        aiEvents.interaction(product.getProductId(), InteractionType.ORDER);
+        return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
 }

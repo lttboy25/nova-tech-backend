@@ -1,6 +1,8 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.ai.event.AiEventPublisher;
+import nhom11.nova.ai.event.InteractionType;
 import nhom11.nova.dto.product.*;
 import nhom11.nova.entity.Brand;
 import nhom11.nova.entity.Category;
@@ -46,6 +48,7 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("price", "name", "createAt");
 
+    private final AiEventPublisher aiEvents;
     @Override
     @Transactional
     public ProductResponse createProduct(ProductRequest request) {
@@ -74,7 +77,9 @@ public class ProductServiceImpl implements ProductService {
                 .category(category)
                 .build();
 
-        return toResponse(productRepository.save(product));
+        ProductResponse saved = toResponse(productRepository.save(product));
+        aiEvents.productChanged(saved.productId(), false);
+        return saved;
     }
 
     @Override
@@ -109,7 +114,9 @@ public class ProductServiceImpl implements ProductService {
         product.setPrice(request.price());
         product.setStock(request.stock());
 
-        return toResponse(productRepository.save(product));
+        ProductResponse saved = toResponse(productRepository.save(product));
+        aiEvents.productChanged(saved.productId(), false);
+        return saved;
     }
 
     @Override
@@ -156,6 +163,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductDetailResponse getProductDetail(UUID productId) {
         Product product = productRepository.findWithDetailsByProductId(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
+        aiEvents.interaction(productId, InteractionType.VIEW);
 
         return ProductDetailResponse.builder()
                 .productId(product.getProductId())
