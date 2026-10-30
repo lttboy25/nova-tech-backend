@@ -6,10 +6,8 @@ import nhom11.nova.dto.Brand.BrandResponse;
 import nhom11.nova.dto.PageResponse;
 import nhom11.nova.entity.Brand;
 import nhom11.nova.enums.BrandStatus;
-import nhom11.nova.exception.brand.BrandAlreadyExistsException;
-import nhom11.nova.exception.brand.BrandInUseException;
-import nhom11.nova.exception.brand.BrandNotFoundException;
-import nhom11.nova.exception.brand.BrandStatusConflictException;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.BrandRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.BrandService;
@@ -38,13 +36,12 @@ public class BrandServiceImpl implements BrandService {
     private final ProductRepository productRepository;
     private final FileStorageUtil fileStorageUtil;
 
-    // ===== MODULE 1 (suy luận lại — đối chiếu kỹ với bản gốc nếu có) =====
     @Override
     @Transactional
     public BrandResponse createBrand(BrandRequest request, MultipartFile logo) {
         String name = request.brandName().trim();
         if (brandRepository.existsByBrandNameIgnoreCase(name)) {
-            throw new BrandAlreadyExistsException(name);
+            throw new AppException(ErrorCode.BRAND_ALREADY_EXISTS);
         }
 
         String logoPath = fileStorageUtil.storeLogo(logo);
@@ -59,16 +56,15 @@ public class BrandServiceImpl implements BrandService {
         return toResponse(brandRepository.save(brand));
     }
 
-    // ===== MODULE 2 =====
     @Override
     @Transactional
     public BrandResponse updateBrand(UUID brandId, BrandRequest request, MultipartFile logo) {
         Brand brand = brandRepository.findById(brandId)
-                .orElseThrow(() -> new BrandNotFoundException(brandId));
+                .orElseThrow(() -> new AppException(ErrorCode.BRAND_NOT_FOUND));
 
         String name = request.brandName().trim();
         if (brandRepository.existsByBrandNameIgnoreCaseAndBrandIdNot(name, brandId)) {
-            throw new BrandAlreadyExistsException(name);
+            throw new AppException(ErrorCode.BRAND_ALREADY_EXISTS);
         }
 
         brand.setBrandName(name);
@@ -88,6 +84,7 @@ public class BrandServiceImpl implements BrandService {
             }
             return toResponse(saved);
         } catch (RuntimeException e) {
+            // Lỗi khi lưu DB: dọn file logo mới vừa upload rồi ném lỗi tiếp lên (không nuốt lỗi)
             if (logo != null && !logo.isEmpty() && newLogo != null) {
                 fileStorageUtil.deleteFile(newLogo);
             }
@@ -95,15 +92,15 @@ public class BrandServiceImpl implements BrandService {
         }
     }
 
-    // ===== MODULE 3 / 4 =====
     @Override
     @Transactional
     public BrandResponse activateBrand(UUID brandId) {
         Brand brand = brandRepository.findById(brandId)
-                .orElseThrow(() -> new BrandNotFoundException(brandId));
+                .orElseThrow(() -> new AppException(ErrorCode.BRAND_NOT_FOUND));
 
         if (brand.getBrandStatus() == BrandStatus.ACTIVE) {
-            throw new BrandStatusConflictException("Thương hiệu đã ở trạng thái ACTIVE");
+            throw new AppException(ErrorCode.BRAND_STATUS_CONFLICT,
+                    "Thương hiệu đã ở trạng thái ACTIVE");
         }
         brand.setBrandStatus(BrandStatus.ACTIVE);
         return toResponse(brandRepository.save(brand));
@@ -113,26 +110,28 @@ public class BrandServiceImpl implements BrandService {
     @Transactional
     public BrandResponse deactivateBrand(UUID brandId) {
         Brand brand = brandRepository.findById(brandId)
-                .orElseThrow(() -> new BrandNotFoundException(brandId));
+                .orElseThrow(() -> new AppException(ErrorCode.BRAND_NOT_FOUND));
 
         if (brand.getBrandStatus() == BrandStatus.INACTIVE) {
-            throw new BrandStatusConflictException("Thương hiệu đã ở trạng thái INACTIVE");
+            throw new AppException(ErrorCode.BRAND_STATUS_CONFLICT,
+                    "Thương hiệu đã ở trạng thái INACTIVE");
         }
         brand.setBrandStatus(BrandStatus.INACTIVE);
         return toResponse(brandRepository.save(brand));
     }
 
-    // ===== MODULE 5 =====
     @Override
     @Transactional(readOnly = true)
     public PageResponse<BrandResponse> getBrands(String keyword, BrandStatus status,
                                                  int page, int size,
                                                  String sortBy, String direction) {
         if (!SORTABLE_FIELDS.contains(sortBy)) {
-            throw new IllegalArgumentException("sortBy không hợp lệ, chỉ nhận: " + SORTABLE_FIELDS);
+            throw new AppException(ErrorCode.INVALID_SORT_FIELD,
+                    "sortBy không hợp lệ, chỉ nhận: " + SORTABLE_FIELDS);
         }
-        if (size < 1) {
-            throw new IllegalArgumentException("size phải >= 1");
+        if (page < 0 || size < 1) {
+            throw new AppException(ErrorCode.INVALID_PAGE_SIZE,
+                    "page phải >= 0 và size phải >= 1");
         }
         size = Math.min(size, MAX_PAGE_SIZE);
 
@@ -143,16 +142,15 @@ public class BrandServiceImpl implements BrandService {
         return PageResponse.from(brandRepository.search(kw, status, pageable).map(this::toResponse));
     }
 
-    // ===== MODULE 7 =====
     @Override
     @Transactional
     public void deleteBrand(UUID brandId) {
         Brand brand = brandRepository.findById(brandId)
-                .orElseThrow(() -> new BrandNotFoundException(brandId));
+                .orElseThrow(() -> new AppException(ErrorCode.BRAND_NOT_FOUND));
 
         long productCount = productRepository.countByBrand_BrandId(brandId);
         if (productCount > 0) {
-            throw new BrandInUseException(
+            throw new AppException(ErrorCode.BRAND_IN_USE,
                     "Không thể xóa thương hiệu vì vẫn còn " + productCount + " sản phẩm");
         }
 
@@ -162,7 +160,7 @@ public class BrandServiceImpl implements BrandService {
             brandRepository.delete(brand);
             brandRepository.flush();
         } catch (DataIntegrityViolationException e) {
-            throw new BrandInUseException("Không thể xóa thương hiệu vì vẫn còn sản phẩm liên quan");
+            throw new AppException(ErrorCode.BRAND_IN_USE);
         }
 
         if (logoPath != null && !logoPath.isBlank()) {
@@ -178,7 +176,6 @@ public class BrandServiceImpl implements BrandService {
     private BrandResponse toResponse(Brand b) {
         return new BrandResponse(
                 b.getBrandId(), b.getBrandName(), b.getDescription(), b.getLogo(),
-                b.getBrandStatus(), b.getCreatedAt()
-                , b.getUpdatedAt());
+                b.getBrandStatus(), b.getCreatedAt(), b.getUpdatedAt());
     }
 }
