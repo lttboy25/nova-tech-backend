@@ -2,21 +2,19 @@ package nhom11.nova.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.product.*;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.service.ProductService;
 import org.springframework.data.domain.Page;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.net.URI;
 import java.util.UUID;
 
 /**
- * MODULE 6, 9 — nếu đồng đội cũng có ProductController riêng (vd module category
- * dùng chung), gộp method vào một class duy nhất, tránh 2 @RestController
- * cùng @RequestMapping("/api/products").
+ * Lưu ý: nếu module khác cũng có controller với @RequestMapping("/products")
+ * thì gộp vào một class, tránh hai @RestController cùng một đường dẫn gốc.
  */
 @RestController
 @RequestMapping("/products")
@@ -25,47 +23,52 @@ public class ProductController {
 
     private final ProductService productService;
 
+    // 1. Thêm sản phẩm
     @PostMapping
-    public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
-        ProductResponse created = productService.createProduct(request);
-        return ResponseEntity
-                .created(URI.create("/api/products/" + created.productId()))
-                .body(created);
+    public Response<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
+        return Response.success("Tạo sản phẩm thành công", productService.createProduct(request));
     }
 
+    // 2. Sửa sản phẩm
     @PutMapping("/{id}")
-    public ResponseEntity<ProductResponse> updateProduct(
+    public Response<ProductResponse> updateProduct(
             @PathVariable("id") UUID id,
             @Valid @RequestBody ProductUpdateRequest request) {
-        return ResponseEntity.ok(productService.updateProduct(id, request));
+        return Response.success("Cập nhật sản phẩm thành công", productService.updateProduct(id, request));
     }
 
+    // 3 + 4. Xóa mềm / ngừng bán
     @DeleteMapping("/{productId}")
-    public ResponseEntity<Void> deleteProduct(@PathVariable("productId") UUID id) {
+    public Response<Void> deleteProduct(@PathVariable("productId") UUID id) {
         productService.deleteProduct(id);
-        return ResponseEntity.noContent().build();
+        return Response.success("Xóa sản phẩm thành công", null);
     }
 
+    // 4. Kích hoạt lại
     @PatchMapping("/{productId}/restore")
-    public ResponseEntity<ProductResponse> restoreProduct(@PathVariable("productId") UUID id) {
+    public Response<Void> restoreProduct(@PathVariable("productId") UUID id) {
         productService.restoreProduct(id);
-        return ResponseEntity.noContent().build();
+        return Response.success("Kích hoạt lại sản phẩm thành công", null);
     }
 
+    // 5. Cập nhật tồn kho
     @PatchMapping("/{productId}/stock")
-    public ResponseEntity<Void> adjustStock(@PathVariable("productId") UUID productId, @Valid @RequestBody StockAdjustmentRequest request) {
+    public Response<Void> adjustStock(
+            @PathVariable("productId") UUID productId,
+            @Valid @RequestBody StockAdjustmentRequest request) {
         productService.adjustStock(productId, request);
-        return ResponseEntity.noContent().build();
+        return Response.success("Cập nhật tồn kho thành công", null);
     }
 
+    // 6. Chi tiết sản phẩm
     @GetMapping("/{productId}")
-    public ResponseEntity<ProductDetailResponse> getProductDetail(@PathVariable UUID productId) {
-        return ResponseEntity.ok(productService.getProductDetail(productId));
+    public Response<ProductDetailResponse> getProductDetail(@PathVariable UUID productId) {
+        return Response.success("Lấy chi tiết sản phẩm thành công", productService.getProductDetail(productId));
     }
 
-
+    // 7, 8, 9, 10. Danh sách + tìm kiếm + lọc + hết hàng (outOfStock=true)
     @GetMapping
-    public ResponseEntity<Page<ProductSummaryResponse>> getProducts(
+    public Response<Page<ProductSummaryResponse>> getProducts(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false) UUID brandId,
@@ -78,8 +81,9 @@ public class ProductController {
             @RequestParam(defaultValue = "createdAt") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir,
             @RequestParam(defaultValue = "false") boolean includeDeleted) {
-        return ResponseEntity.ok(productService.getProducts(
+        Page<ProductSummaryResponse> result = productService.getProducts(
                 keyword, categoryId, brandId, minPrice, maxPrice, status, outOfStock,
-                page, size, sortBy, sortDir, includeDeleted));
+                page, size, sortBy, sortDir, includeDeleted);
+        return Response.success("Lấy danh sách sản phẩm thành công", result);
     }
 }

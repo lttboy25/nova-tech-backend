@@ -9,13 +9,8 @@ import nhom11.nova.entity.ProductImage;
 import nhom11.nova.enums.BrandStatus;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.enums.StockAjustmentType;
-import nhom11.nova.exception.brand.BrandNotFoundException;
-import nhom11.nova.exception.brand.BrandStatusConflictException;
-import nhom11.nova.exception.category.CategoryNotFoundException;
-import nhom11.nova.exception.product.InsufficientStockException;
-import nhom11.nova.exception.product.InvalidPriceRangeException;
-import nhom11.nova.exception.product.ProductAlreadyExistsException;
-import nhom11.nova.exception.product.ProductNotFoundException;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.BrandRepository;
 import nhom11.nova.repository.CategoryRepository;
 import nhom11.nova.repository.ProductRepository;
@@ -32,36 +27,33 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * nova
- * Author: Phi Hoàng
- * Date: 08/09/2026
- */
 @Service
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("price", "name", "createdAt");
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final ProductRepository productRepository;
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
-    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("price", "name", "createAt");
 
     @Override
     @Transactional
     public ProductResponse createProduct(ProductRequest request) {
         Brand brand = brandRepository.findById(request.brandId())
-                .orElseThrow(() -> new BrandNotFoundException(request.brandId()));
+                .orElseThrow(() -> new AppException(ErrorCode.BRAND_NOT_FOUND));
         Category category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new CategoryNotFoundException(request.categoryId()));
+                .orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_FOUND));
 
         if (brand.getBrandStatus() != BrandStatus.ACTIVE) {
-            throw new BrandStatusConflictException(
+            throw new AppException(ErrorCode.BRAND_STATUS_CONFLICT,
                     "Không thể thêm sản phẩm cho thương hiệu chưa ở trạng thái ACTIVE");
         }
 
         String name = request.name().trim();
         if (productRepository.existsByNameIgnoreCaseAndBrand_BrandId(name, brand.getBrandId())) {
-            throw new ProductAlreadyExistsException(name);
+            throw new AppException(ErrorCode.PRODUCT_ALREADY_EXISTS);
         }
 
         Product product = Product.builder()
@@ -81,7 +73,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public List<ProductResponse> getProductsByBrand(UUID brandId) {
         if (!brandRepository.existsById(brandId)) {
-            throw new BrandNotFoundException(brandId);
+            throw new AppException(ErrorCode.BRAND_NOT_FOUND);
         }
 
         return productRepository
@@ -94,14 +86,13 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public ProductResponse updateProduct(UUID productId, ProductUpdateRequest request) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
+        Product product = findProduct(productId);
 
         String name = request.name().trim();
         UUID brandId = product.getBrand().getBrandId();
 
         if (productRepository.existsByNameIgnoreCaseAndBrand_BrandIdAndProductIdNot(name, brandId, productId)) {
-            throw new ProductAlreadyExistsException(name);
+            throw new AppException(ErrorCode.PRODUCT_ALREADY_EXISTS);
         }
 
         product.setName(name);
@@ -113,49 +104,57 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public void deleteProduct(UUID productId) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
+        Product product = findProduct(productId);
 
-        if(product.getStatus() != ProductStatus.INACTIVE) {
+        if (product.getStatus() != ProductStatus.INACTIVE) {
             product.deactivate();
             productRepository.save(product);
         }
     }
 
     @Override
+    @Transactional
     public void restoreProduct(UUID productId) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
+        Product product = findProduct(productId);
 
-        if(product.getStatus() != ProductStatus.INACTIVE) {
+        // Bản cũ kiểm tra ngược (!= INACTIVE). Đúng ra chỉ kích hoạt khi đang INACTIVE.
+        if (product.getStatus() == ProductStatus.INACTIVE) {
             product.activate();
             productRepository.save(product);
         }
     }
 
     @Override
+    @Transactional
     public void adjustStock(UUID productId, StockAdjustmentRequest request) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
-        if(product.getStatus() == ProductStatus.INACTIVE){
-            throw new ProductNotFoundException(productId);
+        Product product = findProduct(productId);
+
+        if (product.getStatus() == ProductStatus.INACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_DELETED);
         }
+
         int delta = request.getType() == StockAjustmentType.SALE
                 ? -request.getQuantity()
                 : request.getQuantity();
-        try{
-            product.updateStockProduct(delta);
-        }catch (IllegalArgumentException ex){
-            throw new InsufficientStockException(productId, product.getStock(), request.getQuantity());
+
+        // Kiểm tra trực tiếp thay vì bắt IllegalArgumentException (dễ nuốt nhầm lỗi khác)
+        if (product.getStock() + delta < 0) {
+            throw new AppException(ErrorCode.INSUFFICIENT_STOCK,
+                    "Không đủ tồn kho: hiện có " + product.getStock()
+                            + ", yêu cầu " + request.getQuantity());
         }
+
+        product.updateStockProduct(delta);
         productRepository.save(product);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ProductDetailResponse getProductDetail(UUID productId) {
         Product product = productRepository.findWithDetailsByProductId(productId)
-                .orElseThrow(() -> new ProductNotFoundException(productId));
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
         return ProductDetailResponse.builder()
                 .productId(product.getProductId())
@@ -179,9 +178,9 @@ public class ProductServiceImpl implements ProductService {
                                 .imageUrl(img.getImageUrl())
                                 .isPrimary(img.getIsPrimary())
                                 .publicId(img.getPublicId())
-                                .build()
-                        ).toList()
-                ).createdAt(product.getCreatedAt())
+                                .build())
+                        .toList())
+                .createdAt(product.getCreatedAt())
                 .build();
     }
 
@@ -193,12 +192,21 @@ public class ProductServiceImpl implements ProductService {
             int page, int size, String sortBy, String sortDir, boolean includeDeleted) {
 
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
-            throw new InvalidPriceRangeException(minPrice, maxPrice);
+            throw new AppException(ErrorCode.INVALID_PRICE_RANGE,
+                    "minPrice (" + minPrice + ") không được lớn hơn maxPrice (" + maxPrice + ")");
         }
+        if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+            throw new AppException(ErrorCode.INVALID_SORT_FIELD,
+                    "sortBy không hợp lệ, chỉ nhận: " + ALLOWED_SORT_FIELDS);
+        }
+        if (page < 0 || size < 1) {
+            throw new AppException(ErrorCode.INVALID_PAGE_SIZE,
+                    "page phải >= 0 và size phải >= 1");
+        }
+        size = Math.min(size, MAX_PAGE_SIZE);
 
-        String safeSortBy = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
         Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, safeSortBy));
+        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
 
         String safeKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
         boolean effectiveIncludeDeleted = includeDeleted || status == ProductStatus.INACTIVE;
@@ -208,6 +216,11 @@ public class ProductServiceImpl implements ProductService {
                 effectiveIncludeDeleted, pageable);
 
         return products.map(this::toSummary);
+    }
+
+    private Product findProduct(UUID productId) {
+        return productRepository.findById(productId)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
     }
 
     private ProductSummaryResponse toSummary(Product p) {
