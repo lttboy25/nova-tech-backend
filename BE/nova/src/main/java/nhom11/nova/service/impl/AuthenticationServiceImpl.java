@@ -74,9 +74,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 String encodedPassword = passwordEncoder.encode(registerRequest.getPassword());
 
                 User user = User.builder()
-                        .username(registerRequest.getUsername())
                         .fullName(registerRequest.getFullname())
                         .email(registerRequest.getEmail())
+                        .phone(registerRequest.getPhone())
+                        .address(registerRequest.getAddress() == null ? "" : registerRequest.getAddress())
                         .password(encodedPassword)
                         .role(role)
                         .createdAt(LocalDateTime.now())

@@ -76,7 +76,12 @@ public enum ErrorCode {
     AUDIT_LOG_NOT_FOUND(2101, "Audit log not found", HttpStatus.NOT_FOUND),
 
     // Fallback
-    UNCATEGORIZED_EXCEPTION(9999, "Uncategorized exception", HttpStatus.INTERNAL_SERVER_ERROR);
+    UNCATEGORIZED_EXCEPTION(9999, "Uncategorized exception", HttpStatus.INTERNAL_SERVER_ERROR),
+
+    // AI (22xx)
+    AI_DRAFT_NOT_FOUND(2201, "Order draft not found or already processed", HttpStatus.CONFLICT),
+    AI_DRAFT_STALE(2202, "Price changed since the draft was prepared, please prepare again", HttpStatus.CONFLICT),
+    AI_RATE_LIMITED(2203, "Too many AI requests, please slow down", HttpStatus.TOO_MANY_REQUESTS);
 
     private final int code;
     private final String message;

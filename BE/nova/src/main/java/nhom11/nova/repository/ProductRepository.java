@@ -1,5 +1,6 @@
 package nhom11.nova.repository;
 
+import jakarta.persistence.LockModeType;
 import nhom11.nova.entity.Product;
 import nhom11.nova.enums.ProductStatus;
 
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -68,4 +70,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
             @Param("outOfStock") Boolean outOfStock,
             @Param("includeDeleted") boolean includeDeleted,
             Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.productId = :id")
+    Optional<Product> findByIdForUpdate(@Param("id") UUID id);
 }

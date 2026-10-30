@@ -5,10 +5,12 @@ import nhom11.nova.dto.auth.response.Response;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 @Slf4j
@@ -16,38 +18,33 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     public ResponseEntity<Response<Object>> handleAppException(AppException ex) {
-        ErrorCode errorCode = ex.getErrorCode();
-        return ResponseEntity.status(errorCode.getStatusCode())
-                .body(Response.builder()
-                        .status(errorCode.getCode())
-                        .message(ex.getMessage())
-                        .build());
+        return build(ex.getErrorCode(), ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Response<Object>> handleValidation(MethodArgumentNotValidException ex) {
-        String enumKey = ex.getFieldError().getDefaultMessage(); // key trùng tên ErrorCode
-        ErrorCode errorCode;
-        try {
-            errorCode = ErrorCode.valueOf(enumKey);
-        } catch (IllegalArgumentException | NullPointerException e) {
-            errorCode = ErrorCode.INVALID_KEY;
+        ErrorCode errorCode = ErrorCode.INVALID_KEY;
+        // getFieldError() có thể null (lỗi cấp class) nên phải kiểm tra
+        if (ex.getFieldError() != null && ex.getFieldError().getDefaultMessage() != null) {
+            try {
+                errorCode = ErrorCode.valueOf(ex.getFieldError().getDefaultMessage());
+            } catch (IllegalArgumentException ignored) {
+                // message không trùng tên ErrorCode -> dùng INVALID_KEY
+            }
         }
-        return ResponseEntity.status(errorCode.getStatusCode())
-                .body(Response.builder()
-                        .status(errorCode.getCode())
-                        .message(errorCode.getMessage())
-                        .build());
+        return build(errorCode, errorCode.getMessage());
+    }
+
+    // JSON sai định dạng, UUID/enum không hợp lệ trong body/path/param -> 400 thay vì 500
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Response<Object>> handleBadInput(Exception ex) {
+        log.warn("Bad input: {}", ex.getMessage());
+        return build(ErrorCode.INVALID_KEY, ErrorCode.INVALID_KEY.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Response<Object>> handleAccessDenied(AccessDeniedException ex) {
-        ErrorCode errorCode = ErrorCode.UNAUTHORIZED;
-        return ResponseEntity.status(errorCode.getStatusCode())
-                .body(Response.builder()
-                        .status(errorCode.getCode())
-                        .message(errorCode.getMessage())
-                        .build());
+        return build(ErrorCode.UNAUTHORIZED, ErrorCode.UNAUTHORIZED.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -63,11 +60,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Response<Object>> handleUncategorized(Exception ex) {
         log.error("Unhandled exception", ex);
-        ErrorCode errorCode = ErrorCode.UNCATEGORIZED_EXCEPTION;
+        return build(ErrorCode.UNCATEGORIZED_EXCEPTION, ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage());
+    }
+
+    private ResponseEntity<Response<Object>> build(ErrorCode errorCode, String message) {
         return ResponseEntity.status(errorCode.getStatusCode())
                 .body(Response.builder()
                         .status(errorCode.getCode())
-                        .message(errorCode.getMessage())
+                        .message(message)
                         .build());
     }
 }
