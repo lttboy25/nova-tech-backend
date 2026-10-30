@@ -98,15 +98,16 @@ public class CartServiceImpl implements CartService {
         CartItem cartItem = cart.getCartItems().stream()
                 .filter(item -> item.getCartItemId().equals(cartItemId))
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(() ->
+                        new RuntimeException("Không tìm thấy sản phẩm trong giỏ hàng"));
 
         int newQuantity = cartItem.getQuantity() + quantity;
 
-        if(newQuantity < 1){
-            throw new RuntimeException("Số luợng sản phẩm phải lớn hơn 0");
+        if (newQuantity < 1) {
+            throw new RuntimeException("Số lượng sản phẩm phải lớn hơn 0");
         }
 
-        if(quantity > cartItem.getProduct().getStock()){
+        if (newQuantity > cartItem.getProduct().getStock()) {
             throw new RuntimeException("Số lượng sản phẩm vượt quá tồn kho");
         }
 
