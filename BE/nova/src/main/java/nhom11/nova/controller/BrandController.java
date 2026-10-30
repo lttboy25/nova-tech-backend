@@ -1,27 +1,26 @@
 package nhom11.nova.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.Brand.BrandRequest;
 import nhom11.nova.dto.Brand.BrandResponse;
 import nhom11.nova.dto.PageResponse;
+import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.product.ProductResponse;
 import nhom11.nova.enums.BrandStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.service.BrandService;
 import nhom11.nova.service.ProductService;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
 
-/**
- * MODULE 1 (suy luận lại, đặc biệt phần parse brand JSON tay + validate thủ công)
- * MODULE 2, 3, 4, 5, 7, 8 (đã xác nhận qua hội thoại)
- */
 @RestController
 @RequestMapping("/brands")
 @RequiredArgsConstructor
@@ -32,83 +31,87 @@ public class BrandController {
     private final ObjectMapper objectMapper;
     private final Validator validator;
 
-    // ===== MODULE 1 (suy luận lại) =====
+    // 1. Thêm thương hiệu
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<BrandResponse> createBrand(
+    public Response<BrandResponse> createBrand(
             @RequestPart("brand") String brandJson,
             @RequestPart(value = "logo", required = false) MultipartFile logo) {
 
-        BrandRequest request;
-        try {
-            request = objectMapper.readValue(brandJson, BrandRequest.class);
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Dữ liệu brand không hợp lệ: " + e.getMessage());
-        }
-        var violations = validator.validate(request);
-        if (!violations.isEmpty()) {
-            throw new IllegalArgumentException(violations.iterator().next().getMessage());
-        }
-
-        BrandResponse created = brandService.createBrand(request, logo);
-        return ResponseEntity
-                .created(java.net.URI.create("/api/brands/" + created.brandId()))
-                .body(created);
+        BrandRequest request = parseAndValidate(brandJson);
+        BrandResponse result = brandService.createBrand(request, logo);
+        return Response.success("Tạo thương hiệu thành công", result);
     }
 
-    // ===== MODULE 2 =====
+    // 2. Sửa thương hiệu
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<BrandResponse> updateBrand(
+    public Response<BrandResponse> updateBrand(
             @PathVariable("id") UUID id,
             @RequestPart("brand") String brandJson,
             @RequestPart(value = "logo", required = false) MultipartFile logo) {
 
-        BrandRequest request;
-        try {
-            request = objectMapper.readValue(brandJson, BrandRequest.class);
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Dữ liệu brand không hợp lệ: " + e.getMessage());
-        }
-        var violations = validator.validate(request);
-        if (!violations.isEmpty()) {
-            throw new IllegalArgumentException(violations.iterator().next().getMessage());
-        }
-
-        return ResponseEntity.ok(brandService.updateBrand(id, request, logo));
+        BrandRequest request = parseAndValidate(brandJson);
+        BrandResponse result = brandService.updateBrand(id, request, logo);
+        return Response.success("Cập nhật thương hiệu thành công", result);
     }
 
-    // ===== MODULE 3 / 4 =====
+    // 3. Kích hoạt
     @PatchMapping("/{id}/activate")
-    public ResponseEntity<BrandResponse> activateBrand(@PathVariable("id") UUID id) {
-        return ResponseEntity.ok(brandService.activateBrand(id));
+    public Response<BrandResponse> activateBrand(@PathVariable("id") UUID id) {
+        return Response.success("Kích hoạt thương hiệu thành công", brandService.activateBrand(id));
     }
 
+    // 4. Vô hiệu hóa
     @PatchMapping("/{id}/deactivate")
-    public ResponseEntity<BrandResponse> deactivateBrand(@PathVariable("id") UUID id) {
-        return ResponseEntity.ok(brandService.deactivateBrand(id));
+    public Response<BrandResponse> deactivateBrand(@PathVariable("id") UUID id) {
+        return Response.success("Vô hiệu hóa thương hiệu thành công", brandService.deactivateBrand(id));
     }
 
-    // ===== MODULE 5 =====
+    // 6. Danh sách (phân trang, tìm kiếm)
     @GetMapping
-    public ResponseEntity<PageResponse<BrandResponse>> getBrands(
+    public Response<PageResponse<BrandResponse>> getBrands(
             @RequestParam(name = "keyword", required = false) String keyword,
             @RequestParam(name = "status", required = false) BrandStatus status,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
             @RequestParam(name = "direction", defaultValue = "desc") String direction) {
-        return ResponseEntity.ok(brandService.getBrands(keyword, status, page, size, sortBy, direction));
+        PageResponse<BrandResponse> result =
+                brandService.getBrands(keyword, status, page, size, sortBy, direction);
+        return Response.success("Lấy danh sách thương hiệu thành công", result);
     }
 
-    // ===== MODULE 7 =====
+    // 5. Xóa
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBrand(@PathVariable("id") UUID id) {
+    public Response<Void> deleteBrand(@PathVariable("id") UUID id) {
         brandService.deleteBrand(id);
-        return ResponseEntity.noContent().build();
+        return Response.success("Xóa thương hiệu thành công", null);
     }
 
-    // ===== MODULE 8 =====
+    // 7. Sản phẩm theo thương hiệu
     @GetMapping("/{id}/products")
-    public ResponseEntity<List<ProductResponse>> getProductsByBrand(@PathVariable("id") UUID id) {
-        return ResponseEntity.ok(productService.getProductsByBrand(id));
+    public Response<List<ProductResponse>> getProductsByBrand(@PathVariable("id") UUID id) {
+        return Response.success("Lấy danh sách sản phẩm theo thương hiệu thành công",
+                productService.getProductsByBrand(id));
+    }
+
+    /**
+     * Brand gửi dạng multipart (JSON string + file) nên phải parse tay.
+     * Đây là trường hợp đổi lỗi thư viện sang AppException (giống bước 4e trong tài liệu),
+     * không phải tự trả lỗi trong Controller.
+     */
+    private BrandRequest parseAndValidate(String brandJson) {
+        BrandRequest request;
+        try {
+            request = objectMapper.readValue(brandJson, BrandRequest.class);
+        } catch (JsonProcessingException e) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Dữ liệu brand không hợp lệ");
+        }
+
+        var violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_KEY,
+                    violations.iterator().next().getMessage());
+        }
+        return request;
     }
 }

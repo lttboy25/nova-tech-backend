@@ -1,30 +1,16 @@
-/*
- * @ (#) ProductImageController.java       1.0
- *
- * Copyright (c) 2026 IUH. All rights reserved
- */
 package nhom11.nova.controller;
 
-
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.product.ProductImageResponse;
 import nhom11.nova.service.ProductImageService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
 
-/*
- * @description:
- * @author: Duc Thuan
- * @date: 27/9/2026
- * @version:    1.0
- * @created:
- */
 @RestController
 @RequestMapping("/products/{productId}/images")
 @RequiredArgsConstructor
@@ -32,33 +18,38 @@ public class ProductImageController {
 
     private final ProductImageService productImageService;
 
+    // 11. Upload ảnh
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ProductImageResponse> uploadImage(
+    public Response<ProductImageResponse> uploadImage(
             @PathVariable UUID productId,
             @RequestPart("file") MultipartFile file,
             @RequestParam(defaultValue = "false") boolean isPrimary) {
-        ProductImageResponse response = productImageService.uploadImage(productId, file, isPrimary);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return Response.success("Tải ảnh sản phẩm thành công",
+                productImageService.uploadImage(productId, file, isPrimary));
     }
 
+    // 12. Xóa ảnh
     @DeleteMapping("/{imageId}")
-    public ResponseEntity<Void> deleteImage(
+    public Response<Void> deleteImage(
             @PathVariable UUID productId,
             @PathVariable UUID imageId) {
         productImageService.deleteImage(productId, imageId);
-        return ResponseEntity.noContent().build(); // 204
+        return Response.success("Xóa ảnh sản phẩm thành công", null);
     }
 
+    // 13. Đặt ảnh đại diện
     @PatchMapping("/{imageId}/primary")
-    public ResponseEntity<Void> setPrimaryImage(
+    public Response<Void> setPrimaryImage(
             @PathVariable UUID productId,
             @PathVariable UUID imageId) {
         productImageService.setPrimaryImage(productId, imageId);
-        return ResponseEntity.noContent().build(); // 204
+        return Response.success("Đặt ảnh đại diện thành công", null);
     }
 
+    // 14. Xem tất cả ảnh
     @GetMapping
-    public ResponseEntity<List<ProductImageResponse>> getImagesByProduct(@PathVariable UUID productId) {
-        return ResponseEntity.ok(productImageService.getImagesByProduct(productId));
+    public Response<List<ProductImageResponse>> getImagesByProduct(@PathVariable UUID productId) {
+        return Response.success("Lấy danh sách ảnh sản phẩm thành công",
+                productImageService.getImagesByProduct(productId));
     }
 }
