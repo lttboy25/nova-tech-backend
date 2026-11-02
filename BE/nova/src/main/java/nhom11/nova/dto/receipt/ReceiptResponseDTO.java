@@ -29,4 +29,6 @@ public class ReceiptResponseDTO {
     private PaymentStatus status;
 
     private String orderId;
+    private String customerName;
+    private String customerEmail;
 }

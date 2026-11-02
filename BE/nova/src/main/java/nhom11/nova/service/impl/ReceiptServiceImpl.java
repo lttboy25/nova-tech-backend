@@ -12,6 +12,7 @@ import nhom11.nova.repository.UserRepository;
 import nhom11.nova.repository.specification.ReceiptSpecification;
 import nhom11.nova.service.PDFService;
 import nhom11.nova.service.ReceiptService;
+import nhom11.nova.util.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -82,7 +83,7 @@ public class ReceiptServiceImpl implements ReceiptService {
 
         boolean isAuthor = receipt.getPayment().getOrder().getUser().getId().equals(user.getId());
 
-        if(!isAuthor){
+        if(!isAuthor && !SecurityUtils.isManager()){
             throw new RuntimeException("Người dùng không được phép thao tác trên hóa đơn này!");
         }
 

@@ -60,6 +60,19 @@ public class GlobalExceptionHandler {
                         .build());
     }
 
+    // Các service đang ném RuntimeException kèm câu báo lỗi tiếng Việt -> trả 400 để FE hiện đúng câu đó
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<Response<Object>> handleRuntime(RuntimeException ex) {
+        if (ex.getClass() != RuntimeException.class) {
+            return handleUncategorized(ex);
+        }
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Response.builder()
+                        .status(HttpStatus.BAD_REQUEST.value())
+                        .message(ex.getMessage())
+                        .build());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Response<Object>> handleUncategorized(Exception ex) {
         log.error("Unhandled exception", ex);

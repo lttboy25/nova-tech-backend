@@ -45,15 +45,21 @@ public class OrderController {
 
     @GetMapping
     public ResponseEntity<?> getAllOrder(
-            Principal principal, @RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
+            Principal principal, @ModelAttribute OrderGetAllRequestDTO requestDTO, Pageable pageable){
         String email = principal.getName();
         return ResponseEntity.ok(orderService.getAllOrder(email, pageable, requestDTO));
     }
 
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ROLE_MANAGER')")
-    public ResponseEntity<?> getAllOrderByManager(@RequestBody OrderGetAllRequestDTO requestDTO, Pageable pageable){
+    public ResponseEntity<?> getAllOrderByManager(@ModelAttribute OrderGetAllRequestDTO requestDTO, Pageable pageable){
         return ResponseEntity.ok(orderService.getAllOrderByManager(pageable, requestDTO));
+    }
+
+    @GetMapping("/admin/{orderId}")
+    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    public ResponseEntity<?> getOrderDetailByManager(@PathVariable String orderId){
+        return ResponseEntity.ok(orderService.getOrderDetailByManager(orderId));
     }
 
     @PatchMapping("/admin/{orderId}")
