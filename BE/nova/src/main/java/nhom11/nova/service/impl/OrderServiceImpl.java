@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
 import nhom11.nova.enums.OrderStatus;
+import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.mapper.OrderDetailMapper;
 import nhom11.nova.mapper.OrderMapper;
 import nhom11.nova.repository.CartRepository;
@@ -108,6 +109,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         order.cancel();
+        syncShippingStatus(order);
 
         order.getOrderDetails()
                 .forEach(orderDetail -> orderDetail.getProduct().updateStock(orderDetail.getQuantity()));
@@ -120,7 +122,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(()->new RuntimeException("Không tim thấy order với id: "+orderId));
 
-        if(order.getUser().getId() != user.getId()){
+        if(!order.getUser().getId().equals(user.getId())){
             throw new RuntimeException("User không được phép xem chi tiết đơn hàng này!");
         }
 
@@ -128,10 +130,18 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public OrderResponseDTO getOrderDetailByManager(String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(()->new RuntimeException("Không tìm thấy đơn hàng với id: "+orderId));
+        return orderMapper.toOrderResponseDTO(order);
+    }
+
+    @Override
     public Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO) {
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasEmail(email))
-                        .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()));
+                        .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
+                        .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
 
         Page<Order> orders = orderRepository.findAll(specification, pageable);
         return orders.map(orderMapper :: toOrderSummaryResponseDTO);
@@ -142,7 +152,8 @@ public class OrderServiceImpl implements OrderService {
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasUserId(requestDTO.getUserId()))
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
-                        .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()));
+                        .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()))
+                        .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
 
         Page<Order> orders = orderRepository.findAll(specification, pageable);
         return orders.map(orderMapper :: toOrderSummaryResponseDTO);
@@ -169,6 +180,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         order.setStatus(newStatus);
+        syncShippingStatus(order);
 
         return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
@@ -200,11 +212,24 @@ public class OrderServiceImpl implements OrderService {
             }
 
             order.setStatus(requestDTO.getNewStatus());
+            syncShippingStatus(order);
         });
 
         return orderRepository.saveAll(orders)
                 .stream()
                 .map(orderMapper::toOrderSummaryResponseDTO)
                 .toList();
+    }
+
+    // Đơn chuyển sang Đang giao / Đã giao / Đã hủy thì cập nhật luôn bản ghi giao hàng
+    private void syncShippingStatus(Order order) {
+        Shipping shipping = order.getShipping();
+        if (shipping == null) return;
+        switch (order.getStatus()) {
+            case SHIPPING -> shipping.updateStatus(ShippingStatus.SHIPPING);
+            case DELIVERED -> shipping.updateStatus(ShippingStatus.DELIVERED);
+            case CANCELLED -> shipping.updateStatus(ShippingStatus.CANCELLED);
+            default -> { }
+        }
     }
 }

@@ -2,6 +2,8 @@ package nhom11.nova.dto.receipt;
 
 import lombok.*;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.time.LocalDate;
 
 /**
@@ -15,6 +17,8 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @Builder
 public class ReceiptGetAllRequestDTO {
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fromDate;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate toDate;
 }

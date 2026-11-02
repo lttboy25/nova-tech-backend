@@ -18,5 +18,7 @@ public interface ReceiptMapper {
     @Mapping(source = "payment.paymentMethod", target = "paymentMethod")
     @Mapping(source = "payment.status", target = "status")
     @Mapping(source = "payment.order.orderId", target = "orderId")
+    @Mapping(source = "payment.order.user.fullName", target = "customerName")
+    @Mapping(source = "payment.order.user.email", target = "customerEmail")
     ReceiptResponseDTO toReceiptResponseDTO(Receipt receipt);
 }

@@ -32,7 +32,7 @@ public class ReceiptController {
 
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ROLE_MANAGER')")
-    public ResponseEntity<?> getAllReceipt(@RequestBody ReceiptGetAllRequestDTO requestDTO, Pageable pageable){
+    public ResponseEntity<?> getAllReceipt(@ModelAttribute ReceiptGetAllRequestDTO requestDTO, Pageable pageable){
         return ResponseEntity.ok(receiptService.getAllReceipt(requestDTO, pageable));
     }
 
