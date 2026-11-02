@@ -43,7 +43,8 @@ public class SecurityConfig {
             "/categories/{id}",
             "/categories",
 
-            "/products/*"
+            "/products/*",
+            "/ai/consult",
     };
 
     private final UserDetailServiceCustomizeImpl userDetailsService;
