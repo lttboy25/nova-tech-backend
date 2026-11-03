@@ -1,8 +1,7 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.ai.event.AiEventPublisher;
-import nhom11.nova.ai.event.InteractionType;
+
 import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
 import nhom11.nova.enums.OrderStatus;
@@ -41,7 +40,6 @@ public class OrderServiceImpl implements OrderService {
     private final OrderDetailMapper orderDetailMapper;
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
-    private final AiEventPublisher aiEvents;
     private final ProductRepository productRepository;
 
     private String generateOrderId(){
@@ -91,7 +89,7 @@ public class OrderServiceImpl implements OrderService {
                     order.addOrderDetail(orderDetail);
                     item.getProduct().updateStock(-item.getQuantity());
                     cart.removeItem(item);
-                    aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
+                    // aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
                 });
 
         order.calculateTotal();
@@ -233,7 +231,7 @@ public class OrderServiceImpl implements OrderService {
         product.updateStock(-req.getQuantity());
         order.calculateTotal();
 
-        aiEvents.interaction(product.getProductId(), InteractionType.ORDER);
+//        aiEvents.interaction(product.getProductId(), InteractionType.ORDER);
         return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
 }
