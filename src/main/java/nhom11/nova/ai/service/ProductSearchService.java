@@ -21,23 +21,13 @@ public class ProductSearchService {
 
     private final VectorStore vectorStore;
     private final ProductRepository productRepository;
-    private final ProductService productService;
 
     public List<Product> search(String query, BigDecimal maxPrice) {
-        try {
-            List<Document> docs = vectorStore.similaritySearch(
-                    SearchRequest.builder().query(query).topK(10).similarityThreshold(0.5).build());
+        List<Document> docs = vectorStore.similaritySearch(
+                SearchRequest.builder().query(query).topK(10).similarityThreshold(0.3).build());
+        docs.forEach(d -> log.info("score={} id={}", d.getScore(), d.getId()));
 
-            List<UUID> ids = docs.stream().map(d -> UUID.fromString(d.getId())).toList();
-            return loadAndFilter(ids, maxPrice);
-
-        } catch (Exception e) {
-            log.warn("Vector search lỗi, chuyển sang tìm theo từ khóa: {}", e.getMessage());
-            return keywordSearch(query, maxPrice);
-        }
-    }
-
-    private List<Product> loadAndFilter(List<UUID> ids, BigDecimal maxPrice) {
+        List<UUID> ids = docs.stream().map(d -> UUID.fromString(d.getId())).toList();
         Map<UUID, Product> byId = productRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Product::getProductId, p -> p));
 
@@ -48,18 +38,5 @@ public class ProductSearchService {
                 .filter(p -> maxPrice == null || p.getPrice().compareTo(maxPrice) <= 0)
                 .limit(5)
                 .toList();
-    }
-    private List<Product> keywordSearch(String query, BigDecimal maxPrice) {
-        Set<UUID> ids = new LinkedHashSet<>();
-
-        // thử từng từ có ít nhất 3 ký tự, vì cả câu dài thường không khớp tên sản phẩm
-        for (String word : query.trim().split("\\s+")) {
-            if (word.length() < 3) continue;
-            productService.getProducts(
-                            word, null, null, null, maxPrice, ProductStatus.ACTIVE, false,
-                            0, 10, "createdAt", "desc", false)
-                    .forEach(s -> ids.add(s.getProductId()));
-        }
-        return loadAndFilter(new ArrayList<>(ids), maxPrice);
     }
 }
