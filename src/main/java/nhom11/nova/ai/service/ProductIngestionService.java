@@ -8,12 +8,13 @@ import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.repository.ProductRepository;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 @Service
 @RequiredArgsConstructor
@@ -22,21 +23,51 @@ public class ProductIngestionService {
 
     private final ProductRepository productRepository;
     private final ProductEnrichmentService enrichment;
+
     private final VectorStore vectorStore;
 
+    private final MongoTemplate mongoTemplate;
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    @Value("${spring.ai.vectorstore.mongodb.collection-name:vector_store}")
+    private String collectionName;
+
+    // Admin gọi: nạp lại TOÀN BỘ
     public int reindexAll() {
-        int ok = 0;
-        for (Product p : productRepository.findAll()) {
-            if (p.getStatus() != ProductStatus.ACTIVE) continue;
-            try {
-                index(p);
-                ok++;
-                Thread.sleep(500); // tránh vượt rate limit của Gemini
-            } catch (Exception e) {
-                log.warn("Bỏ qua sản phẩm {}: {}", p.getProductId(), e.getMessage());
-            }
+        return run(p -> true);
+    }
+
+    // Lúc khởi động: chỉ nạp sản phẩm CHƯA có trong vector store
+    public int indexMissing() {
+        Set<String> existing = new HashSet<>();
+        mongoTemplate.getCollection(collectionName)
+                .distinct("_id", String.class)
+                .into(existing);
+        return run(p -> !existing.contains(p.getProductId().toString()));
+    }
+
+    private int run(Predicate<Product> filter) {
+        // tránh chạy trùng nếu admin bấm reindex lúc server đang tự nạp
+        if (!running.compareAndSet(false, true)) {
+            log.warn("Đang có tiến trình nạp khác, bỏ qua");
+            return 0;
         }
-        return ok;
+        try {
+            int ok = 0;
+            for (Product p : productRepository.findAll()) {
+                if (p.getStatus() != ProductStatus.ACTIVE || !filter.test(p)) continue;
+                try {
+                    index(p);
+                    ok++;
+                    Thread.sleep(500); // tránh rate limit Gemini
+                } catch (Exception e) {
+                    log.warn("Bỏ qua sản phẩm {}: {}", p.getProductId(), e.getMessage());
+                }
+            }
+            return ok;
+        } finally {
+            running.set(false);
+        }
     }
 
     public void index(Product p) {

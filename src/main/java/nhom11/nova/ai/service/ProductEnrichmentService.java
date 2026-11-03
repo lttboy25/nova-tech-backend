@@ -9,6 +9,7 @@ import java.util.Objects;
 @Slf4j
 @Service
 public class ProductEnrichmentService {
+
     private static final String TEMPLATE = """
         Bạn là chuyên gia thiết bị máy tính. Chỉ dựa vào thông tin dưới đây, viết một đoạn
         tiếng Việt tối đa 60 từ gồm: tên gọi khác/từ đồng nghĩa, nhóm người dùng phù hợp,
@@ -27,7 +28,8 @@ public class ProductEnrichmentService {
     }
 
     public String enrich(Product p) {
-        try {
+        try{
+
             return chatClient.prompt()
                     .user(u -> u.text(TEMPLATE)
                             .param("name", p.getName())
@@ -36,9 +38,9 @@ public class ProductEnrichmentService {
                             .param("description", Objects.toString(p.getDescription(), "(không có)")))
                     .call()
                     .content();
-        } catch (Exception e) {
-            log.warn("Enrich lỗi cho {}: {}", p.getProductId(), e.getMessage());
-            return "";
-        }
-        }
+                } catch (Exception e) {
+                    log.warn("Enrich lỗi cho {}: {}", p.getProductId(), e.getMessage());
+                }
+        return null;
+    }
 }

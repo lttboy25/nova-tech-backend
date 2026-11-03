@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 @Service
 public class ConsultService {
 
-    // ChatClient.Builder được build từ ChatModel @Primary (Gemini -> Ollama fallback, xem AiConfig)
     private final ChatClient chatClient;
     private final ProductSearchService searchService;
 
@@ -25,27 +24,18 @@ public class ConsultService {
 
     public ConsultResponse consult(String message) {
         // 1. Tách nhu cầu + ngân sách (VND, số nguyên; null nếu user không nói)
-        log.info("[CONSULT] Câu hỏi: \"{}\"", message);
-        SearchIntent intent;
-        try {
-            intent = chatClient.prompt()
-                    .system("Trích từ câu hỏi: searchText (nhu cầu, viết rõ loại sản phẩm) và " +
-                            "maxPrice (ngân sách tối đa tính bằng VND, null nếu không có).")
-                    .user(message)
-                    .call()
-                    .entity(SearchIntent.class);
-            log.info("[CONSULT] Intent: searchText=\"{}\", maxPrice={}",
-                    intent.searchText(), intent.maxPrice());
-        } catch (Exception e) {
-            // cả Gemini lẫn Ollama đều lỗi
-            log.warn("Trích intent lỗi: {}", e.getMessage());
-            intent = new SearchIntent(message, null);
-        }
-
+        SearchIntent intent = chatClient.prompt()
+                .system("Bạn xử lý câu hỏi tìm sản phẩm của cửa hàng thiết bị điện tử. Trả về:\n" +
+                        "    - searchText: viết lại nhu cầu thành một cụm tiếng Việt chuẩn: sửa lỗi chính tả, thêm dấu,\n" +
+                        "      nêu rõ loại sản phẩm và thương hiệu, kèm 1-3 từ đồng nghĩa. KHÔNG đưa ngân sách vào searchText.\n" +
+                        "      Ví dụ: \"dien thoai ipone\" -> \"điện thoại iPhone, smartphone\"\n" +
+                        "    - maxPrice: ngân sách tối đa tính bằng VND (20 triệu = 20000000), null nếu không nêu.")
+                .user(message)
+                .call()
+                .entity(SearchIntent.class);
+        log.info("intent: searchText='{}', maxPrice={}", intent.searchText(), intent.maxPrice());
         // 2. Vector search + lọc bằng DB
         List<Product> products = searchService.search(intent.searchText(), intent.maxPrice());
-        log.info("[CONSULT] Tìm được {} sản phẩm: {}", products.size(),
-                products.stream().map(Product::getName).toList());
         if (products.isEmpty()) {
             return new ConsultResponse("Hiện chưa có sản phẩm phù hợp với yêu cầu của bạn.", List.of());
         }
@@ -55,18 +45,12 @@ public class ConsultService {
                 .map(p -> "- " + p.getName() + " | giá: " + p.getPrice() + " VND | còn " + p.getStock())
                 .collect(Collectors.joining("\n"));
 
-        String answer;
-        try {
-            answer = chatClient.prompt()
-                    .system("Bạn là tư vấn viên NOVATECH. Chỉ giới thiệu các sản phẩm trong danh sách được cung cấp, " +
-                            "không bịa sản phẩm hay thông số. Trả lời ngắn gọn bằng tiếng Việt.")
-                    .user("Câu hỏi: " + message + "\n\nDanh sách sản phẩm:\n" + context)
-                    .call()
-                    .content();
-        } catch (Exception e) {
-            log.warn("Soạn câu trả lời lỗi: {}", e.getMessage());
-            answer = "Mình tìm được các sản phẩm phù hợp với bạn:\n" + context;
-        }
+        String answer = chatClient.prompt()
+                .system("Bạn là tư vấn viên NOVATECH. Chỉ giới thiệu các sản phẩm trong danh sách được cung cấp, " +
+                        "không bịa sản phẩm hay thông số. Trả lời ngắn gọn bằng tiếng Việt.")
+                .user("Câu hỏi: " + message + "\n\nDanh sách sản phẩm:\n" + context)
+                .call()
+                .content();
 
         return new ConsultResponse(answer, products.stream().map(Product::getProductId).toList());
     }
