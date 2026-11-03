@@ -41,6 +41,6 @@ public class ProductEnrichmentService {
                 } catch (Exception e) {
                     log.warn("Enrich lỗi cho {}: {}", p.getProductId(), e.getMessage());
                 }
-        return null;
+        return "";
     }
 }

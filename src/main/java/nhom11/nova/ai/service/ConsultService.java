@@ -1,6 +1,7 @@
 package nhom11.nova.ai.service;
 
 import lombok.extern.slf4j.Slf4j;
+import nhom11.nova.ai.dto.ConsultAnswer;
 import nhom11.nova.ai.dto.ConsultResponse;
 import nhom11.nova.ai.dto.SearchIntent;
 import nhom11.nova.entity.Product;
@@ -8,6 +9,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -42,16 +44,41 @@ public class ConsultService {
 
         // 3. Soạn câu trả lời từ dữ liệu THẬT trong DB
         String context = products.stream()
-                .map(p -> "- " + p.getName() + " | giá: " + p.getPrice() + " VND | còn " + p.getStock())
+                .map(p -> "- id=" + p.getProductId() + " | " + p.getName()
+                        + " | giá: " + p.getPrice() + " VND | còn " + p.getStock())
                 .collect(Collectors.joining("\n"));
 
-        String answer = chatClient.prompt()
-                .system("Bạn là tư vấn viên NOVATECH. Chỉ giới thiệu các sản phẩm trong danh sách được cung cấp, " +
-                        "không bịa sản phẩm hay thông số. Trả lời ngắn gọn bằng tiếng Việt.")
-                .user("Câu hỏi: " + message + "\n\nDanh sách sản phẩm:\n" + context)
-                .call()
-                .content();
+        List<UUID> allIds = products.stream().map(Product::getProductId).toList();
 
-        return new ConsultResponse(answer, products.stream().map(Product::getProductId).toList());
+        try {
+            ConsultAnswer result = chatClient.prompt()
+                    .system("""
+                Bạn là tư vấn viên NOVATECH. Chỉ giới thiệu sản phẩm có trong danh sách, không bịa sản phẩm hay thông số.
+                Trả về:
+                - answer: câu trả lời ngắn gọn bằng tiếng Việt.
+                - productIds: CHỈ id của những sản phẩm bạn đã nhắc trong answer, copy nguyên văn từ danh sách.
+                  Nếu không sản phẩm nào phù hợp thì để mảng rỗng.
+                """)
+                    .user("Câu hỏi: " + message + "\n\nDanh sách sản phẩm:\n" + context)
+                    .call()
+                    .entity(ConsultAnswer.class);
+
+            // Chỉ giữ id nằm trong danh sách ứng viên (chống model bịa id)
+            List<UUID> picked = result.productIds() == null ? List.of() :
+                    result.productIds().stream()
+                            .map(s -> {
+                                try { return UUID.fromString(s.trim()); }
+                                catch (Exception e) { return null; }
+                            })
+                            .filter(allIds::contains)
+                            .distinct()
+                            .toList();
+
+            return new ConsultResponse(result.answer(), picked);
+
+        } catch (Exception e) {
+            log.warn("Soạn câu trả lời lỗi: {}", e.getMessage());
+            return new ConsultResponse("Mình tìm được các sản phẩm sau:\n" + context, allIds);
+        }
     }
 }
