@@ -53,8 +53,13 @@ public class ProductIngestionService {
             return 0;
         }
         try {
+            List<Product> toIndex = productRepository.findAll().stream()
+                    .filter(p -> p.getStatus() == ProductStatus.ACTIVE && filter.test(p))
+                    .toList();
+            log.info("Cần nạp {} sản phẩm", toIndex.size());
+
             int ok = 0;
-            for (Product p : productRepository.findAll()) {
+            for (Product p : toIndex) {
                 if (p.getStatus() != ProductStatus.ACTIVE || !filter.test(p)) continue;
                 try {
                     index(p);

@@ -24,7 +24,8 @@ public class ProductSearchService {
 
     public List<Product> search(String query, BigDecimal maxPrice) {
         List<Document> docs = vectorStore.similaritySearch(
-                SearchRequest.builder().query(query).topK(10).similarityThreshold(0.3).build());
+                SearchRequest.builder().query(query).topK(10).similarityThreshold(0.45).build());
+
         docs.forEach(d -> log.info("score={} id={}", d.getScore(), d.getId()));
 
         List<UUID> ids = docs.stream().map(d -> UUID.fromString(d.getId())).toList();
