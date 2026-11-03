@@ -1,8 +1,7 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.ai.event.AiEventPublisher;
-import nhom11.nova.ai.event.InteractionType;
+
 import nhom11.nova.dto.cart.CartResponseDTO;
 import nhom11.nova.entity.Cart;
 import nhom11.nova.entity.CartItem;
@@ -29,7 +28,7 @@ public class CartServiceImpl implements CartService {
     private final UserRepository userRepository;
     private final CartRepository cartRepository;
     private final CartMapper cartMapper;
-    private final AiEventPublisher aiEvents;
+
     private final ProductRepository productRepository;
 
     @Override
@@ -68,7 +67,7 @@ public class CartServiceImpl implements CartService {
                     .build();
             cart.addItem(cartItem);
         }
-        aiEvents.interaction(productId, InteractionType.ADD_TO_CART);
+//        aiEvents.interaction(productId, InteractionType.ADD_TO_CART);
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
 
