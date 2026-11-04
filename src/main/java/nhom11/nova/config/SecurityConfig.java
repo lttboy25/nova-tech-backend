@@ -42,8 +42,8 @@ public class SecurityConfig {
             "/categories/{id}/products",
             "/categories/{id}",
             "/categories",
-
-            "/products/*",
+            "/products/**",
+            "/products",
             "/ai/consult",
     };
 

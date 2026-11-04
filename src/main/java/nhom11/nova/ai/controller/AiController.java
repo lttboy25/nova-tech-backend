@@ -23,7 +23,7 @@ public class AiController {
 
     @PostMapping("/consult")
     public Response<ConsultResponse> consult(@Valid @RequestBody ConsultRequest req) {
-        return Response.success("OK", consultService.consult(req.message()));
+        return Response.success("OK", consultService.consult(req));
     }
 
     @PostMapping("/admin/reindex")
