@@ -3,6 +3,8 @@ package nhom11.nova.service.impl;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.entity.Order;
 import nhom11.nova.enums.OrderStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.OrderRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.dto.response.BestSellerResponse;
@@ -40,6 +42,10 @@ public class StatisticsServiceImpl implements StatisticsService {
         LocalDateTime start = from != null ? from : LocalDateTime.now().minusYears(1);
         LocalDateTime end = to != null ? to : LocalDateTime.now();
 
+        if (start.isAfter(end)) {
+            throw new AppException(ErrorCode.INVALID_DATE_RANGE);
+        }
+
         List<Order> orders = orderRepository.findByOrderDateBetweenAndStatusNot(start, end, OrderStatus.CANCELLED);
 
         DateTimeFormatter formatter = switch (effectivePeriod) {
@@ -75,6 +81,10 @@ public class StatisticsServiceImpl implements StatisticsService {
 
     @Override
     public List<InventoryStatisticsResponse> getInventoryStatistics(int threshold) {
+        if (threshold < 0) {
+            throw new AppException(ErrorCode.INVALID_KEY, "threshold phải >= 0");
+        }
+
         return productRepository.findByStockLessThanEqualOrderByStockAsc(threshold).stream()
                 .map(product -> InventoryStatisticsResponse.builder()
                         .productId(product.getProductId())
@@ -87,6 +97,10 @@ public class StatisticsServiceImpl implements StatisticsService {
 
     @Override
     public List<BestSellerResponse> getBestSellers(int limit) {
+        if (limit < 1) {
+            throw new AppException(ErrorCode.INVALID_PAGE_SIZE, "limit phải >= 1");
+        }
+
         Pageable pageable = PageRequest.of(0, limit);
 
         return orderDetailRepository.findBestSellers(pageable).stream()

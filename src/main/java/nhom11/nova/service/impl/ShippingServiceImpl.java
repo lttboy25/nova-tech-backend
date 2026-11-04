@@ -2,6 +2,8 @@ package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.entity.Order;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.entity.Shipping;
 import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.repository.OrderRepository;
@@ -32,12 +34,12 @@ public class ShippingServiceImpl implements ShippingService {
     @Override
     public ShippingResponse createShipping(ShippingCreateRequest request) {
         Order order = orderRepository.findById(request.getOrderId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
         checkOwnership(order);
 
         if (shippingRepository.findByOrder_OrderId(order.getOrderId()).isPresent()) {
-            throw new RuntimeException("Đơn hàng đã có thông tin giao hàng");
+            throw new AppException(ErrorCode.SHIPPING_ALREADY_EXISTS);
         }
 
         Shipping shipping = Shipping.builder()
@@ -65,7 +67,11 @@ public class ShippingServiceImpl implements ShippingService {
     @Override
     public ShippingResponse updateStatus(UUID shippingId, ShippingStatusUpdateRequest request) {
         Shipping shipping = shippingRepository.findById(shippingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng"));
+                .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
+
+        if (request.getStatus() == null) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Trạng thái giao hàng không được để trống");
+        }
 
         shipping.updateStatus(request.getStatus());
         return toResponse(shippingRepository.save(shipping));
@@ -74,7 +80,7 @@ public class ShippingServiceImpl implements ShippingService {
     @Override
     public ShippingResponse updateActualDeliveryDate(UUID shippingId, ActualDeliveryUpdateRequest request) {
         Shipping shipping = shippingRepository.findById(shippingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng"));
+                .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
 
         LocalDateTime actual = request.getActualDeliveryDate() != null
                 ? request.getActualDeliveryDate()
@@ -89,7 +95,7 @@ public class ShippingServiceImpl implements ShippingService {
     @Override
     public ShippingTrackResponse trackShipment(UUID shippingId) {
         Shipping shipping = shippingRepository.findById(shippingId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin giao hàng"));
+                .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
 
         checkOwnership(shipping.getOrder());
 
@@ -117,7 +123,8 @@ public class ShippingServiceImpl implements ShippingService {
     @Override
     public ShippingResponse getByOrderId(String orderId) {
         Shipping shipping = shippingRepository.findByOrder_OrderId(orderId)
-                .orElseThrow(() -> new RuntimeException("Đơn hàng chưa có thông tin giao hàng"));
+                .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND,
+                        "Đơn hàng chưa có thông tin giao hàng"));
 
         checkOwnership(shipping.getOrder());
 
@@ -126,7 +133,7 @@ public class ShippingServiceImpl implements ShippingService {
 
     private void checkOwnership(Order order) {
         if (!SecurityUtils.isManager() && !order.getUser().getId().equals(SecurityUtils.getCurrentUserId())) {
-            throw new RuntimeException("Bạn không có quyền thao tác trên đơn hàng này");
+            throw new AppException(ErrorCode.ORDER_ACCESS_DENIED);
         }
     }
 

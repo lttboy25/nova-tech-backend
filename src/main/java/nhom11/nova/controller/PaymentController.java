@@ -1,12 +1,14 @@
 package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Responsed;
-import nhom11.nova.enums.PaymentMethod;
-import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.dto.PaymentCreateRequest;
+import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.response.PaymentResponse;
 import nhom11.nova.dto.response.ReceiptResponse;
+import nhom11.nova.enums.PaymentMethod;
+import nhom11.nova.enums.PaymentStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.service.PaymentService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,10 +41,9 @@ public class PaymentController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<PaymentResponse> createPayment(@RequestBody PaymentCreateRequest request) {
-        return Responsed.<PaymentResponse>builder()
-                .result(paymentService.createPayment(request))
-                .build();
+    public Response<PaymentResponse> createPayment(@RequestBody PaymentCreateRequest request) {
+        PaymentResponse result = paymentService.createPayment(request);
+        return Response.success("Tạo yêu cầu thanh toán thành công", result);
     }
 
     /**
@@ -50,10 +51,9 @@ public class PaymentController {
      */
     @PostMapping("/{paymentId}/process")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<PaymentResponse> processPayment(@PathVariable UUID paymentId) {
-        return Responsed.<PaymentResponse>builder()
-                .result(paymentService.processPayment(paymentId))
-                .build();
+    public Response<PaymentResponse> processPayment(@PathVariable UUID paymentId) {
+        PaymentResponse result = paymentService.processPayment(paymentId);
+        return Response.success("Xử lý thanh toán thành công", result);
     }
 
     /**
@@ -61,10 +61,9 @@ public class PaymentController {
      */
     @PostMapping("/{paymentId}/confirm")
     @PreAuthorize("hasRole('MANAGER')")
-    public Responsed<PaymentResponse> confirmPayment(@PathVariable UUID paymentId) {
-        return Responsed.<PaymentResponse>builder()
-                .result(paymentService.confirmPayment(paymentId))
-                .build();
+    public Response<PaymentResponse> confirmPayment(@PathVariable UUID paymentId) {
+        PaymentResponse result = paymentService.confirmPayment(paymentId);
+        return Response.success("Xác nhận thanh toán thành công", result);
     }
 
     /**
@@ -72,10 +71,9 @@ public class PaymentController {
      */
     @GetMapping("/order/{orderId}")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<PaymentResponse> getByOrderId(@PathVariable String orderId) {
-        return Responsed.<PaymentResponse>builder()
-                .result(paymentService.getByOrderId(orderId))
-                .build();
+    public Response<PaymentResponse> getByOrderId(@PathVariable String orderId) {
+        PaymentResponse result = paymentService.getByOrderId(orderId);
+        return Response.success("Lấy thông tin thanh toán thành công", result);
     }
 
     /**
@@ -83,10 +81,9 @@ public class PaymentController {
      */
     @GetMapping("/{paymentId}/receipt")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<ReceiptResponse> getReceipt(@PathVariable UUID paymentId) {
-        return Responsed.<ReceiptResponse>builder()
-                .result(paymentService.getReceipt(paymentId))
-                .build();
+    public Response<ReceiptResponse> getReceipt(@PathVariable UUID paymentId) {
+        ReceiptResponse result = paymentService.getReceipt(paymentId);
+        return Response.success("Lấy biên nhận thành công", result);
     }
 
     /**
@@ -94,15 +91,17 @@ public class PaymentController {
      */
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
-    public Responsed<Page<PaymentResponse>> getPayments(
+    public Response<Page<PaymentResponse>> getPayments(
             @RequestParam(required = false) PaymentMethod method,
             @RequestParam(required = false) PaymentStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        if (page < 0 || size < 1) {
+            throw new AppException(ErrorCode.INVALID_PAGE_SIZE, "page phải >= 0 và size phải >= 1");
+        }
         Pageable pageable = PageRequest.of(page, size);
 
-        return Responsed.<Page<PaymentResponse>>builder()
-                .result(paymentService.getPayments(method, status, pageable))
-                .build();
+        Page<PaymentResponse> result = paymentService.getPayments(method, status, pageable);
+        return Response.success("Lấy lịch sử thanh toán thành công", result);
     }
 }
