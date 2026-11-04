@@ -1,14 +1,16 @@
 package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.dto.auth.response.Responsed;
-import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.dto.ActualDeliveryUpdateRequest;
 import nhom11.nova.dto.ShippingCreateRequest;
 import nhom11.nova.dto.ShippingFeeRequest;
 import nhom11.nova.dto.ShippingStatusUpdateRequest;
+import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.response.ShippingResponse;
 import nhom11.nova.dto.response.ShippingTrackResponse;
+import nhom11.nova.enums.ShippingStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.service.ShippingService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -43,10 +45,9 @@ public class ShippingController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<ShippingResponse> createShipping(@RequestBody ShippingCreateRequest request) {
-        return Responsed.<ShippingResponse>builder()
-                .result(shippingService.createShipping(request))
-                .build();
+    public Response<ShippingResponse> createShipping(@RequestBody ShippingCreateRequest request) {
+        ShippingResponse result = shippingService.createShipping(request);
+        return Response.success("Tạo thông tin giao hàng thành công", result);
     }
 
     /**
@@ -54,10 +55,9 @@ public class ShippingController {
      */
     @PostMapping("/fee")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<BigDecimal> previewShippingFee(@RequestBody ShippingFeeRequest request) {
-        return Responsed.<BigDecimal>builder()
-                .result(shippingService.previewShippingFee(request))
-                .build();
+    public Response<BigDecimal> previewShippingFee(@RequestBody ShippingFeeRequest request) {
+        BigDecimal result = shippingService.previewShippingFee(request);
+        return Response.success("Tính phí giao hàng thành công", result);
     }
 
     /**
@@ -65,11 +65,10 @@ public class ShippingController {
      */
     @PatchMapping("/{shippingId}/status")
     @PreAuthorize("hasRole('MANAGER')")
-    public Responsed<ShippingResponse> updateStatus(@PathVariable UUID shippingId,
-                                                    @RequestBody ShippingStatusUpdateRequest request) {
-        return Responsed.<ShippingResponse>builder()
-                .result(shippingService.updateStatus(shippingId, request))
-                .build();
+    public Response<ShippingResponse> updateStatus(@PathVariable UUID shippingId,
+                                                   @RequestBody ShippingStatusUpdateRequest request) {
+        ShippingResponse result = shippingService.updateStatus(shippingId, request);
+        return Response.success("Cập nhật trạng thái giao hàng thành công", result);
     }
 
     /**
@@ -77,10 +76,9 @@ public class ShippingController {
      */
     @GetMapping("/{shippingId}/track")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<ShippingTrackResponse> trackShipment(@PathVariable UUID shippingId) {
-        return Responsed.<ShippingTrackResponse>builder()
-                .result(shippingService.trackShipment(shippingId))
-                .build();
+    public Response<ShippingTrackResponse> trackShipment(@PathVariable UUID shippingId) {
+        ShippingTrackResponse result = shippingService.trackShipment(shippingId);
+        return Response.success("Theo dõi vận chuyển thành công", result);
     }
 
     /**
@@ -88,15 +86,17 @@ public class ShippingController {
      */
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
-    public Responsed<Page<ShippingResponse>> getShippings(
+    public Response<Page<ShippingResponse>> getShippings(
             @RequestParam(required = false) ShippingStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        if (page < 0 || size < 1) {
+            throw new AppException(ErrorCode.INVALID_PAGE_SIZE, "page phải >= 0 và size phải >= 1");
+        }
         Pageable pageable = PageRequest.of(page, size);
 
-        return Responsed.<Page<ShippingResponse>>builder()
-                .result(shippingService.getShippings(status, pageable))
-                .build();
+        Page<ShippingResponse> result = shippingService.getShippings(status, pageable);
+        return Response.success("Lấy danh sách giao hàng thành công", result);
     }
 
     /**
@@ -104,12 +104,11 @@ public class ShippingController {
      */
     @PatchMapping("/{shippingId}/actual-delivery")
     @PreAuthorize("hasRole('MANAGER')")
-    public Responsed<ShippingResponse> updateActualDeliveryDate(
+    public Response<ShippingResponse> updateActualDeliveryDate(
             @PathVariable UUID shippingId,
             @RequestBody ActualDeliveryUpdateRequest request) {
-        return Responsed.<ShippingResponse>builder()
-                .result(shippingService.updateActualDeliveryDate(shippingId, request))
-                .build();
+        ShippingResponse result = shippingService.updateActualDeliveryDate(shippingId, request);
+        return Response.success("Cập nhật ngày giao thực tế thành công", result);
     }
 
     /**
@@ -117,9 +116,8 @@ public class ShippingController {
      */
     @GetMapping("/order/{orderId}")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Responsed<ShippingResponse> getByOrderId(@PathVariable String orderId) {
-        return Responsed.<ShippingResponse>builder()
-                .result(shippingService.getByOrderId(orderId))
-                .build();
+    public Response<ShippingResponse> getByOrderId(@PathVariable String orderId) {
+        ShippingResponse result = shippingService.getByOrderId(orderId);
+        return Response.success("Lấy thông tin giao hàng thành công", result);
     }
 }
