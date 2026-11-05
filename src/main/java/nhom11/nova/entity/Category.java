@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import nhom11.nova.enums.CategoryStatus;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +32,9 @@ public class Category {
 
     @Enumerated(EnumType.STRING)
     private CategoryStatus status;
+
+    private LocalDate createAt;
+    private LocalDate updateAt;
 
     @OneToMany(mappedBy = "category")
     private List<Product> products;
