@@ -87,7 +87,7 @@ public class ProductIngestionService {
         vectorStore.add(List.of(new Document(id, text, Map.of("productId", id))));
     }
 
-    public void remove(UUID productId) {
-        vectorStore.delete(List.of(productId.toString()));
-    }
+//    public void remove(UUID productId) {
+//        vectorStore.delete(List.of(productId.toString()));
+//    }
 }

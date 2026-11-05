@@ -2,6 +2,8 @@ package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.entity.Order;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.entity.Payment;
 import nhom11.nova.entity.Receipt;
 import nhom11.nova.enums.PaymentMethod;
@@ -32,12 +34,12 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public PaymentResponse createPayment(PaymentCreateRequest request) {
         Order order = orderRepository.findById(request.getOrderId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
         checkOwnership(order);
 
         if (paymentRepository.findByOrder_OrderId(order.getOrderId()).isPresent()) {
-            throw new RuntimeException("Đơn hàng đã có yêu cầu thanh toán");
+            throw new AppException(ErrorCode.PAYMENT_ALREADY_EXISTS);
         }
 
         BigDecimal amount = order.getTotalAmount() != null
@@ -58,13 +60,17 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = getOwnedPayment(paymentId);
 
         if (payment.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
-            throw new RuntimeException("Thanh toán đã được xử lý trước đó");
+            throw new AppException(ErrorCode.PAYMENT_ALREADY_PROCESSED);
         }
 
         boolean success = payment.processPayment();
+        if (!success) {
+            throw new AppException(ErrorCode.PAYMENT_FAILED);
+        }
+
         Payment saved = paymentRepository.save(payment);
 
-        if (success && saved.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
+        if (saved.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
             generateReceiptIfAbsent(saved);
         }
 
@@ -74,7 +80,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public PaymentResponse confirmPayment(UUID paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thanh toán"));
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
         payment.confirmPayment();
         Payment saved = paymentRepository.save(payment);
@@ -87,7 +93,8 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public PaymentResponse getByOrderId(String orderId) {
         Payment payment = paymentRepository.findByOrder_OrderId(orderId)
-                .orElseThrow(() -> new RuntimeException("Đơn hàng chưa có thông tin thanh toán"));
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND,
+                        "Đơn hàng chưa có thông tin thanh toán"));
 
         checkOwnership(payment.getOrder());
 
@@ -116,7 +123,7 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = getOwnedPayment(paymentId);
 
         Receipt receipt = receiptRepository.findByPayment_PaymentId(payment.getPaymentId())
-                .orElseThrow(() -> new RuntimeException("Thanh toán chưa có biên nhận"));
+                .orElseThrow(() -> new AppException(ErrorCode.RECEIPT_NOT_FOUND));
 
         return ReceiptResponse.builder()
                 .receiptId(receipt.getReceiptId())
@@ -134,7 +141,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private Payment getOwnedPayment(UUID paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy thanh toán"));
+                .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
         checkOwnership(payment.getOrder());
 
@@ -143,7 +150,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private void checkOwnership(Order order) {
         if (!SecurityUtils.isManager() && !order.getUser().getId().equals(SecurityUtils.getCurrentUserId())) {
-            throw new RuntimeException("Bạn không có quyền thao tác trên đơn hàng này");
+            throw new AppException(ErrorCode.ORDER_ACCESS_DENIED);
         }
     }
 
