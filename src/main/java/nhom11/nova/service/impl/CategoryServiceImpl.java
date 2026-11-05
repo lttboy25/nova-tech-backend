@@ -20,6 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -40,6 +41,8 @@ public class CategoryServiceImpl implements CategoryService {
                 .categoryName(request.getCategoryName())
                 .description(request.getDescription())
                 .status(request.getStatus())
+                .createAt(LocalDate.now())
+                .updateAt(LocalDate.now())
                 .build();
 
         categoryRepository.save(category);
@@ -52,6 +55,7 @@ public class CategoryServiceImpl implements CategoryService {
 
         category.setCategoryName(request.getCategoryName());
         category.setDescription(request.getDescription());
+        category.setUpdateAt(LocalDate.now());
 
         categoryRepository.save(category);
         return toResponse(category);
@@ -62,7 +66,7 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = findCategoryOrThrow(request.getCateId());
 
         category.setStatus(request.getStatus());
-
+        category.setUpdateAt(LocalDate.now());
         categoryRepository.save(category);
         return toResponse(category);
     }
@@ -121,9 +125,13 @@ public class CategoryServiceImpl implements CategoryService {
 
     private CategoryResponse toResponse(Category category) {
         return CategoryResponse.builder()
+                .categoryId(category.getCategoryId())
                 .categoryName(category.getCategoryName())
                 .description(category.getDescription())
                 .status(category.getStatus())
+                .productCount(productRepository.countByCategory_CategoryId(category.getCategoryId()))
+                .updateAt(category.getUpdateAt())
+                .createAt(category.getCreateAt())
                 .build();
     }
 }
