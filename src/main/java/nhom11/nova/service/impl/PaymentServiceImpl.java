@@ -19,6 +19,7 @@ import nhom11.nova.util.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -56,6 +57,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public PaymentResponse processPayment(UUID paymentId) {
         Payment payment = getOwnedPayment(paymentId);
 
@@ -78,6 +80,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public PaymentResponse confirmPayment(UUID paymentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
@@ -85,7 +88,9 @@ public class PaymentServiceImpl implements PaymentService {
         payment.confirmPayment();
         Payment saved = paymentRepository.save(payment);
 
-        generateReceiptIfAbsent(saved);
+        if (saved.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
+            generateReceiptIfAbsent(saved);
+        }
 
         return toResponse(saved);
     }
