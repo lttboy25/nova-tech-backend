@@ -47,4 +47,15 @@ public class OrderSpecification {
                   criteriaBuilder.lessThan(root.get("orderDate"), to));
         };
     }
+
+    public static Specification<Order> hasKeyword(String keyword){
+        return (root, query, criteriaBuilder) -> {
+            if (keyword == null || keyword.isBlank()) return criteriaBuilder.conjunction();
+            String like = "%" + keyword.trim().toLowerCase() + "%";
+            return criteriaBuilder.or(
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("orderId")), like),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("user").get("fullName")), like),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("user").get("email")), like));
+        };
+    }
 }

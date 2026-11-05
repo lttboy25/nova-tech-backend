@@ -47,6 +47,7 @@ public enum ErrorCode {
     IMAGE_UPLOAD_FAILED(1510, "Image upload failed", HttpStatus.INTERNAL_SERVER_ERROR),
 
     // Cart (16xx)
+    CART_NOT_FOUND(1604, "Cart not found", HttpStatus.NOT_FOUND),
     CART_ITEM_NOT_FOUND(1601, "Cart item not found", HttpStatus.NOT_FOUND),
     INVALID_QUANTITY(1602, "Quantity must be greater than 0", HttpStatus.BAD_REQUEST),
     NO_ITEM_SELECTED(1603, "Please select at least one item", HttpStatus.BAD_REQUEST),

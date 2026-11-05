@@ -12,6 +12,9 @@ import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.service.CartService;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -34,21 +37,22 @@ public class CartServiceImpl implements CartService {
     @Override
     public CartResponseDTO getCartByUserId(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.CART_NOT_FOUND));
 
         return cartMapper.toResponseDTO(cart);
     }
 
     @Override
+    @Transactional
     public CartResponseDTO addProductInCart(String email, UUID productId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.CART_NOT_FOUND));
         Product product = productRepository.findById(productId)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy product với id: "+productId));
+                .orElseThrow(()->new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
         CartItem  cartItemIsExisted = cart.getCartItems()
                 .stream()
@@ -57,8 +61,14 @@ public class CartServiceImpl implements CartService {
                 .orElse(null);
 
         if(cartItemIsExisted!=null){
+            if (cartItemIsExisted.getQuantity() >= product.getStock()) {
+                throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
+            }
             cartItemIsExisted.increaseQuantity();
         }else{
+            if (product.getStock() < 1) {
+                throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
+            }
             CartItem cartItem = CartItem.builder()
                     .cart(cart)
                     .product(product)
@@ -72,16 +82,17 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    @Transactional
     public CartResponseDTO deleteProductInCart(String email, UUID productId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.CART_NOT_FOUND));
 
         CartItem cartItem = cart.getCartItems().stream()
-                        .filter(item -> item.getProduct().getProductId().equals(productId))
-                        .findFirst()
-                        .orElse(null);
+                .filter(item -> item.getProduct().getProductId().equals(productId))
+                .findFirst()
+                .orElse(null);
 
         if(cartItem!=null){
             cart.removeItem(cartItem);
@@ -91,25 +102,30 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
+    @Transactional
     public CartResponseDTO updateQuantityForCart(String email, UUID cartItemId, Integer quantity) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy cart của user với id: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.CART_NOT_FOUND));
 
         CartItem cartItem = cart.getCartItems().stream()
                 .filter(item -> item.getCartItemId().equals(cartItemId))
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
 
+        if (quantity == null) {
+            throw new AppException(ErrorCode.INVALID_QUANTITY);
+        }
         int newQuantity = cartItem.getQuantity() + quantity;
 
-        if(newQuantity < 1){
-            throw new RuntimeException("Số luợng sản phẩm phải lớn hơn 0");
+        if (newQuantity < 1) {
+            throw new AppException(ErrorCode.INVALID_QUANTITY);
         }
 
-        if(quantity > cartItem.getProduct().getStock()){
-            throw new RuntimeException("Số lượng sản phẩm vượt quá tồn kho");
+        if (newQuantity > cartItem.getProduct().getStock()) {
+            throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
         }
 
         cartItem.setQuantity(newQuantity);
