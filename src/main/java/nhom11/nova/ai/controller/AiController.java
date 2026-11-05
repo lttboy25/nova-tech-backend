@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/ai")
 @RequiredArgsConstructor
@@ -25,10 +23,7 @@ public class AiController {
 
     @PostMapping("/consult")
     public Response<ConsultResponse> consult(@Valid @RequestBody ConsultRequest req) {
-        String conversationId = (req.conversationId() == null || req.conversationId().isBlank())
-                ? UUID.randomUUID().toString()
-                : req.conversationId();
-        return Response.success("OK", consultService.consult(conversationId, req.message()));
+        return Response.success("OK", consultService.consult(req));
     }
 
     @PostMapping("/admin/reindex")

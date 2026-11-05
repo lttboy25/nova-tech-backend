@@ -61,11 +61,13 @@ public enum ErrorCode {
     PAYMENT_ALREADY_EXISTS(1802, "Order already has a payment", HttpStatus.CONFLICT),
     PAYMENT_ALREADY_PROCESSED(1803, "Payment has already been processed", HttpStatus.CONFLICT),
     PAYMENT_FAILED(1804, "Payment processing failed", HttpStatus.BAD_REQUEST),
+    RECEIPT_NOT_FOUND(1805, "Receipt not found for this payment", HttpStatus.NOT_FOUND),
 
     // Validation (19xx)
     INVALID_KEY(1900, "Invalid input data", HttpStatus.BAD_REQUEST),
     INVALID_SORT_FIELD(1901, "Invalid sort field", HttpStatus.BAD_REQUEST),
     INVALID_PAGE_SIZE(1902, "Page size must be at least 1", HttpStatus.BAD_REQUEST),
+    INVALID_DATE_RANGE(1903, "Start date must not be after end date", HttpStatus.BAD_REQUEST),
 
     // Shipping (20xx)
     SHIPPING_NOT_FOUND(2001, "Shipping not found", HttpStatus.NOT_FOUND),
