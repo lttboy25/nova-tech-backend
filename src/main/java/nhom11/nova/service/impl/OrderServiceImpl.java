@@ -57,14 +57,21 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponseDTO createOrderFromCart(String email, OrderCreateFromCartRequestDTO requestDTO) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
 
         Cart cart = cartRepository.findByUser(user)
-                .orElseThrow(()-> new RuntimeException("Không tìm thấy cart của user với email: "+email));
+                .orElseThrow(()-> new AppException(ErrorCode.CART_NOT_FOUND));
 
-        List<UUID> cartItemIds =  requestDTO.getCartItemIds();
+        if (requestDTO == null) {
+            throw new AppException(ErrorCode.NO_ITEM_SELECTED);
+        }
+        List<UUID> cartItemIds = requestDTO.getCartItemIds();
         if (cartItemIds == null || cartItemIds.isEmpty()) {
-            throw new RuntimeException("Vui lòng chọn ít nhất một sản phẩm");
+            throw new AppException(ErrorCode.NO_ITEM_SELECTED);
+        }
+
+        if (cartItemIds.stream().distinct().count() != cartItemIds.size()) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Danh sách sản phẩm bị trùng");
         }
 
         List<CartItem> cartItemsSelected = cart.getCartItems().stream()
@@ -72,9 +79,18 @@ public class OrderServiceImpl implements OrderService {
                 .toList();
 
         if (cartItemsSelected.size() != cartItemIds.size()) {
-            throw new RuntimeException(
-                    "Một hoặc nhiều sản phẩm không thuộc giỏ hàng"
-            );
+            throw new AppException(ErrorCode.CART_ITEM_NOT_FOUND);
+        }
+
+        for (CartItem item : cartItemsSelected) {
+            Product product = productRepository.findByIdForUpdate(item.getProduct().getProductId())
+                    .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+            if (product.getStatus() == ProductStatus.INACTIVE) {
+                throw new AppException(ErrorCode.PRODUCT_DELETED);
+            }
+            if (item.getQuantity() > product.getStock()) {
+                throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
+            }
         }
 
         Order order = Order.builder()
@@ -83,14 +99,14 @@ public class OrderServiceImpl implements OrderService {
                 .build();
 
         cartItemsSelected.forEach(item -> {
-                    OrderDetail orderDetail = orderDetailMapper.toOrderDetail(item);
-                    orderDetail.calculateSubtotal();
+            OrderDetail orderDetail = orderDetailMapper.toOrderDetail(item);
+            orderDetail.calculateSubtotal();
 
-                    order.addOrderDetail(orderDetail);
-                    item.getProduct().updateStock(-item.getQuantity());
-                    cart.removeItem(item);
-                    // aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
-                });
+            order.addOrderDetail(orderDetail);
+            item.getProduct().updateStock(-item.getQuantity());
+            cart.removeItem(item);
+            // aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
+        });
 
         order.calculateTotal();
 
@@ -101,14 +117,17 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public void cancelOrder(String email, String orderId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(()->new RuntimeException("Không tim thấy order với id: "+orderId));
+                .orElseThrow(()->new AppException(ErrorCode.ORDER_NOT_FOUND));
 
         if(!order.getUser().getId().equals(user.getId())){
-            throw new RuntimeException("User với email: "+email +"- không được phép hủy đơn hàng này!");
+            throw new AppException(ErrorCode.ORDER_ACCESS_DENIED);
         }
 
+        if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new AppException(ErrorCode.ORDER_INVALID_STATE);
+        }
         order.cancel();
 
         order.getOrderDetails()
@@ -118,14 +137,21 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderResponseDTO getOrderDetail(String email, String orderId) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(()->new RuntimeException("Không tim thấy order với id: "+orderId));
+                .orElseThrow(()->new AppException(ErrorCode.ORDER_NOT_FOUND));
 
-        if(order.getUser().getId() != user.getId()){
-            throw new RuntimeException("User không được phép xem chi tiết đơn hàng này!");
+        if(!order.getUser().getId().equals(user.getId())){
+            throw new AppException(ErrorCode.ORDER_ACCESS_DENIED);
         }
 
+        return orderMapper.toOrderResponseDTO(order);
+    }
+
+    @Override
+    public OrderResponseDTO getOrderDetailByManager(String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         return orderMapper.toOrderResponseDTO(order);
     }
 
@@ -160,14 +186,16 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public OrderResponseDTO updateOrderStatus(String orderId ,OrderStatus newStatus) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy đơn hàng với id: "+orderId));
+                .orElseThrow(()->new AppException(ErrorCode.ORDER_NOT_FOUND));
 
+        if (newStatus == null) throw new AppException(ErrorCode.INVALID_KEY);
         boolean valid = isValidTransition(order.getStatus(), newStatus);
 
         if(!valid){
-            throw new RuntimeException("Không thể chuyển trạng thái từ "+order.getStatus()+" sang "+newStatus);
+            throw new AppException(ErrorCode.ORDER_INVALID_STATE);
         }
 
         order.setStatus(newStatus);
@@ -178,7 +206,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public Page<OrderSummaryResponseDTO> getOrderHistory(String email, Pageable pageable) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new RuntimeException("Không tìm thấy user với email: "+email));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
 
         Page<Order> orders = orderRepository.getAllByUserAndStatus(user, OrderStatus.DELIVERED, pageable);
 
@@ -188,16 +216,23 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public List<OrderSummaryResponseDTO> updateOrderStatusBatch(OrderUpdateStatusBatchRequestDTO requestDTO) {
+        if (requestDTO == null || requestDTO.getOrderIds() == null || requestDTO.getOrderIds().isEmpty()
+                || requestDTO.getNewStatus() == null) {
+            throw new AppException(ErrorCode.INVALID_KEY);
+        }
+        if (requestDTO.getOrderIds().stream().distinct().count() != requestDTO.getOrderIds().size()) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Danh sách đơn hàng bị trùng");
+        }
         List<Order> orders = orderRepository.findAllByOrderIdIn(requestDTO.getOrderIds());
 
         if(orders.size() != requestDTO.getOrderIds().size()){
-            throw new RuntimeException("Một hoặc nhiều đơn hàng không tồn tại!");
+            throw new AppException(ErrorCode.ORDER_NOT_FOUND);
         }
 
         orders.forEach(order -> {
             boolean valid = isValidTransition(order.getStatus(), requestDTO.getNewStatus());
             if(!valid){
-                throw new RuntimeException(
+                throw new AppException(ErrorCode.ORDER_INVALID_STATE,
                         "Không thể chuyển trạng thái đơn hàng "+order.getOrderId()+" từ "+order.getStatus()+" sang "+ requestDTO.getNewStatus());
             }
 
