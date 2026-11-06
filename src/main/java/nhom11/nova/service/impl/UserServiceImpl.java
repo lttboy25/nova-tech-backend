@@ -97,6 +97,7 @@ public class UserServiceImpl implements UserService {
 
     private UserProfileResponse toResponse(User user) {
         return UserProfileResponse.builder()
+                .id(user.getId())
                 .email(user.getEmail())
                 .username(user.getUsername())
                 .phone(user.getPhone())

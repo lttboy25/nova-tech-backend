@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class AuditLogAspect {
-
     private final AuditLogRepository auditLogRepository;
     private final UserServiceImpl userService;
 
