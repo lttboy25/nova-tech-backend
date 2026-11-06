@@ -8,13 +8,14 @@ import nhom11.nova.enums.UserRole;
 import nhom11.nova.enums.UserStatus;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 @Data
 public class UserProfileResponse {
-
+    private UUID id;
     private String email;
     private String username;
     private String phone;

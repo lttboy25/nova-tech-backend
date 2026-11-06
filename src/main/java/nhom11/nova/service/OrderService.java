@@ -17,6 +17,7 @@ public interface OrderService {
     OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO requestDTO);
     void cancelOrder(String email, String orderId);
     OrderResponseDTO getOrderDetail(String email, String orderId);
+    OrderResponseDTO getOrderDetailByManager(String orderId);
     Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO);
     Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO);
     OrderResponseDTO updateOrderStatus(String orderId, OrderStatus newStatus);

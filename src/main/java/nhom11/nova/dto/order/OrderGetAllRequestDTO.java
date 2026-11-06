@@ -4,6 +4,8 @@ import lombok.*;
 import nhom11.nova.entity.User;
 import nhom11.nova.enums.OrderStatus;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -20,6 +22,10 @@ import java.util.UUID;
 public class OrderGetAllRequestDTO {
     private OrderStatus status;
     private UUID userId;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fromDate;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate toDate;
+    // Tìm theo mã đơn hoặc tên/email khách (màn quản lý đơn hàng)
+    private String keyword;
 }

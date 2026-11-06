@@ -8,8 +8,8 @@ import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
 
 /**
- * ChatModel bọc 2 model: luôn gọi primary (Gemini) trước,
- * nếu lỗi thì tự động chuyển sang fallback (Ollama).
+ * ChatModel bọc 2 model: luôn gọi primary (Groq) trước,
+ * nếu lỗi thì tự động chuyển sang fallback (Gemini).
  * Vì được đăng ký là @Primary nên mọi ChatClient / ChatClient.Builder
  * trong ứng dụng đều tự có cơ chế fallback, không cần xử lý riêng từng service.
  */
