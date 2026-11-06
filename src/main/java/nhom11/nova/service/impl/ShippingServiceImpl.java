@@ -51,6 +51,11 @@ public class ShippingServiceImpl implements ShippingService {
                 .build();
 
         Shipping saved = shippingRepository.save(shipping);
+        // Tổng tiền đơn = tiền hàng + phí vận chuyển, để thanh toán và hóa đơn tính đúng số tiền
+        if (order.getPayment() == null && saved.getShippingFee() != null) {
+            order.setTotalAmount(order.calculateTotal().add(saved.getShippingFee()));
+            orderRepository.save(order);
+        }
         return toResponse(saved);
     }
 
