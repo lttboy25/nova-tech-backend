@@ -4,6 +4,8 @@ import lombok.*;
 import nhom11.nova.entity.OrderDetail;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.enums.PaymentMethod;
+import nhom11.nova.enums.PaymentStatus;
+import nhom11.nova.enums.ShippingStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -35,5 +37,17 @@ public class OrderResponseDTO {
     private UUID shippingId;
     private String recipientName;
 
+    private String customerName;
+    private String customerEmail;
+    private PaymentStatus paymentStatus;
+    private LocalDateTime paymentDate;
+    private String recipientPhone;
+    private String shippingAddress;
+    private String shippingMethod;
+    private BigDecimal shippingFee;
+    private String trackingNumber;
+    private LocalDateTime estimatedDeliveryDate;
+    private LocalDateTime actualDeliveryDate;
+    private ShippingStatus shippingStatus;
     private List<OrderDetailResponseDTO> orderDetails;
 }

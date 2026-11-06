@@ -74,4 +74,5 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.productId = :id")
     Optional<Product> findByIdForUpdate(@Param("id") UUID id);
+    Long countByCategory_CategoryId(UUID categoryId);
 }

@@ -2,7 +2,8 @@ package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.service.CartService;
-import org.springframework.http.ResponseEntity;
+import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.dto.cart.CartResponseDTO;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -20,26 +21,26 @@ public class CartController {
     private final CartService cartService;
 
     @GetMapping
-    public ResponseEntity<?> getCartByUserId(Principal principal){
+    public Response<CartResponseDTO> getCartByUserId(Principal principal){
         String email = principal.getName();
-        return ResponseEntity.ok(cartService.getCartByUserId(email));
+        return Response.success("Lấy giỏ hàng thành công", cartService.getCartByUserId(email));
     }
 
     @PutMapping("/product/{productId}")
-    public ResponseEntity<?> addProductInCart(Principal principal, @PathVariable String productId){
+    public Response<CartResponseDTO> addProductInCart(Principal principal, @PathVariable String productId){
         String email = principal.getName();
-        return ResponseEntity.ok(cartService.addProductInCart(email,UUID.fromString(productId)));
+        return Response.success("Thêm sản phẩm vào giỏ hàng thành công", cartService.addProductInCart(email,UUID.fromString(productId)));
     }
 
     @DeleteMapping("/product/{productId}")
-    public ResponseEntity<?> deleteProductInCart(Principal principal, @PathVariable String productId){
+    public Response<CartResponseDTO> deleteProductInCart(Principal principal, @PathVariable String productId){
         String email = principal.getName();
-        return ResponseEntity.ok(cartService.deleteProductInCart(email,UUID.fromString(productId)));
+        return Response.success("Xóa sản phẩm khỏi giỏ hàng thành công", cartService.deleteProductInCart(email,UUID.fromString(productId)));
     }
 
     @PatchMapping()
-    public ResponseEntity<?> updateQuantityForCart(Principal principal, @RequestParam String cartItem, @RequestParam Integer quantity){
+    public Response<CartResponseDTO> updateQuantityForCart(Principal principal, @RequestParam String cartItem, @RequestParam Integer quantity){
         String email = principal.getName();
-        return ResponseEntity.ok(cartService.updateQuantityForCart(email, UUID.fromString(cartItem),quantity));
+        return Response.success("Cập nhật số lượng thành công", cartService.updateQuantityForCart(email, UUID.fromString(cartItem),quantity));
     }
 }
