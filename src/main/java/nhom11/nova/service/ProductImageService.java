@@ -14,8 +14,7 @@ package nhom11.nova.service;
  * @created:
  */
 
-import nhom11.nova.dto.product.ProductImageResponse;
-import nhom11.nova.entity.ProductImage;
+import nhom11.nova.dto.productImage.ProductImageResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -24,6 +23,8 @@ import java.util.UUID;
 public interface ProductImageService {
     ProductImageResponse uploadImage(UUID productId, MultipartFile file, boolean isPrimary);
     void deleteImage(UUID productId, UUID imageId);
-    void setPrimaryImage(UUID productId, UUID imageId);
+    List<ProductImageResponse> setPrimary(UUID productId, UUID imageId);
     List<ProductImageResponse> getImagesByProduct(UUID productId);
+    List<ProductImageResponse> addImages(UUID productId, List<MultipartFile> files);
+    List<ProductImageResponse> getImages(UUID productId);
 }
