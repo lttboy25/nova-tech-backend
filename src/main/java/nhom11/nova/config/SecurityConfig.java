@@ -55,6 +55,7 @@ public class SecurityConfig {
             "/search/**",
             "/ai/consult",
             "/ai/related-products/**",
+
     };
 
     private final UserDetailServiceCustomizeImpl userDetailsService;
