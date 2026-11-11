@@ -1,5 +1,8 @@
 package nhom11.nova.util;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
@@ -7,56 +10,54 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.UUID;
+import java.util.Map;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class FileStorageUtil {
 
-    private static final String UPLOAD_DIR = "uploads/brands/";
+    private static final String FOLDER = "nova/brands";
 
+    private final Cloudinary cloudinary;   // bean tạo trong CloudinaryConfig
+
+    /** Upload logo lên Cloudinary, trả về link https để lưu vào DB. */
     public String storeLogo(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             return null;
         }
         try {
-            Path dir = Paths.get(UPLOAD_DIR);
-            Files.createDirectories(dir);
-
-            String extension = "";
-            String original = file.getOriginalFilename();
-            if (original != null && original.contains(".")) {
-                extension = original.substring(original.lastIndexOf("."));
-            }
-            String fileName = UUID.randomUUID() + extension;
-            Path target = dir.resolve(fileName);
-
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, target);
-            }
-
-            return target.toString().replace("\\", "/");
+            Map<?, ?> result = cloudinary.uploader().upload(
+                    file.getBytes(),
+                    ObjectUtils.asMap("folder", FOLDER, "resource_type", "image"));
+            return (String) result.get("secure_url");
         } catch (IOException e) {
-            log.error("Lỗi khi lưu logo: {}", e.getMessage(), e);
+            log.error("Lỗi khi upload logo: {}", e.getMessage(), e);
             throw new AppException(ErrorCode.IMAGE_UPLOAD_FAILED, "Không thể lưu file logo");
         }
     }
 
-    public void deleteFile(String logoPath) {
-        if (logoPath == null || logoPath.isBlank()) {
+    /** Xóa ảnh trên Cloudinary theo link đã lưu. Link cũ dạng "uploads/..." thì bỏ qua. */
+    public void deleteFile(String logoUrl) {
+        String publicId = extractPublicId(logoUrl);
+        if (publicId == null) {
             return;
         }
         try {
-            String fileName = Paths.get(logoPath).getFileName().toString();
-            Path target = Paths.get(UPLOAD_DIR).resolve(fileName);
-            Files.deleteIfExists(target);
+            cloudinary.uploader().destroy(publicId, ObjectUtils.emptyMap());
         } catch (IOException e) {
-            // Lỗi xóa file chỉ ghi log, không làm hỏng request
-            log.error("Không thể xóa file logo {}: {}", logoPath, e.getMessage());
+            log.error("Không thể xóa logo {}: {}", logoUrl, e.getMessage());
         }
+    }
+
+    // https://res.cloudinary.com/<cloud>/image/upload/v123/nova/brands/abc.png -> nova/brands/abc
+    private String extractPublicId(String url) {
+        if (url == null || !url.contains("/upload/")) {
+            return null;
+        }
+        String path = url.substring(url.indexOf("/upload/") + "/upload/".length());
+        path = path.replaceFirst("^v\\d+/", "");
+        int dot = path.lastIndexOf('.');
+        return dot > 0 ? path.substring(0, dot) : path;
     }
 }
