@@ -4,13 +4,11 @@ import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import nhom11.nova.dto.product.ProductImageResponse;
+import nhom11.nova.dto.productImage.ProductImageResponse;
 import nhom11.nova.entity.Product;
 import nhom11.nova.entity.ProductImage;
-import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
-import nhom11.nova.repository.ProductImageRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.ProductImageService;
 import org.springframework.stereotype.Service;
@@ -18,163 +16,180 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProductImageServiceImpl implements ProductImageService {
 
-    private static final int MAX_IMAGES_PER_PRODUCT = 5;
-    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
+    private static final String FOLDER = "nova/products";
+    private static final int MAX_IMAGES_PER_PRODUCT = 10;
     private static final long MAX_FILE_SIZE = 5L * 1024 * 1024; // 5MB
+    private static final Set<String> ALLOWED_TYPES = Set.of("image/png", "image/jpeg", "image/webp");
 
     private final ProductRepository productRepository;
-    private final ProductImageRepository productImageRepository;
     private final Cloudinary cloudinary;
 
     @Override
     @Transactional
-    public ProductImageResponse uploadImage(UUID productId, MultipartFile file, boolean isPrimary) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+    public List<ProductImageResponse> addImages(UUID productId, List<MultipartFile> files) {
+        Product product = findProduct(productId);
 
-        if (product.getStatus() == ProductStatus.INACTIVE) {
-            throw new AppException(ErrorCode.PRODUCT_DELETED);
+        List<MultipartFile> valid = files == null
+                ? List.of()
+                : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (valid.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Chưa chọn ảnh nào");
         }
-
-        validateFile(file);
-
-        long currentCount = productImageRepository.countByProduct_ProductId(productId);
-        if (currentCount >= MAX_IMAGES_PER_PRODUCT) {
-            throw new AppException(ErrorCode.MAX_IMAGE_COUNT_EXCEEDED,
+        if (product.getImages().size() + valid.size() > MAX_IMAGES_PER_PRODUCT) {
+            throw new AppException(ErrorCode.INVALID_KEY,
                     "Mỗi sản phẩm tối đa " + MAX_IMAGES_PER_PRODUCT + " ảnh");
         }
+        valid.forEach(this::validate);
 
-        Map<?, ?> uploadResult;
+        boolean hasPrimary = product.getImages().stream()
+                .anyMatch(i -> Boolean.TRUE.equals(i.getIsPrimary()));
+
+        List<ProductImage> added = new ArrayList<>();
+        List<String> uploadedIds = new ArrayList<>();
         try {
-            uploadResult = cloudinary.uploader().upload(file.getBytes(),
-                    ObjectUtils.asMap("folder", "products/" + productId));
-        } catch (IOException ex) {
-            // Chi tiết lỗi chỉ ghi log, không trả cho client
-            log.error("Upload ảnh sản phẩm {} thất bại: {}", productId, ex.getMessage(), ex);
-            throw new AppException(ErrorCode.IMAGE_UPLOAD_FAILED);
+            for (MultipartFile file : valid) {
+                Map<?, ?> result = cloudinary.uploader().upload(
+                        file.getBytes(),
+                        ObjectUtils.asMap("folder", FOLDER, "resource_type", "image"));
+                String publicId = (String) result.get("public_id");
+                uploadedIds.add(publicId);
+
+                added.add(ProductImage.builder()
+                        .imageUrl((String) result.get("secure_url"))
+                        .publicId(publicId)
+                        .isPrimary(!hasPrimary && added.isEmpty())
+                        .product(product)
+                        .build());
+            }
+        } catch (IOException e) {
+            uploadedIds.forEach(this::destroyQuietly);
+            log.error("Lỗi khi tải ảnh sản phẩm {}: {}", productId, e.getMessage(), e);
+            throw new AppException(ErrorCode.IMAGE_UPLOAD_FAILED, "Không thể tải ảnh sản phẩm lên");
         }
 
-        String imageUrl = (String) uploadResult.get("secure_url");
-        String publicId = (String) uploadResult.get("public_id");
+        product.getImages().addAll(added);
+        productRepository.saveAndFlush(product);
+        return added.stream().map(ProductImageResponse::from).toList();
+    }
 
-        // Chỉ 1 ảnh primary/sản phẩm; ảnh đầu tiên tự động là primary
-        boolean shouldBePrimary = isPrimary || currentCount == 0;
-        if (shouldBePrimary) {
-            productImageRepository.findByProduct_ProductIdAndIsPrimaryTrue(productId)
-                    .ifPresent(old -> {
-                        old.setIsPrimary(false);
-                        productImageRepository.save(old);
-                    });
+    @Override
+    @Transactional
+    public ProductImageResponse uploadImage(UUID productId, MultipartFile file, boolean isPrimary) {
+        Product product = findProduct(productId);
+        if (file == null || file.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_KEY, "File ảnh trống");
         }
+        validate(file);
 
-        ProductImage image = ProductImage.builder()
-                .imageUrl(imageUrl)
-                .publicId(publicId)
-                .isPrimary(shouldBePrimary)
-                .product(product)
-                .build();
+        try {
+            Map<?, ?> result = cloudinary.uploader().upload(
+                    file.getBytes(),
+                    ObjectUtils.asMap("folder", FOLDER, "resource_type", "image"));
+            String publicId = (String) result.get("public_id");
 
-        return toResponse(productImageRepository.save(image));
+            boolean hasPrimary = product.getImages().stream()
+                    .anyMatch(i -> Boolean.TRUE.equals(i.getIsPrimary()));
+
+            if (isPrimary) {
+                product.getImages().forEach(i -> i.setIsPrimary(false));
+            }
+
+            ProductImage image = ProductImage.builder()
+                    .imageUrl((String) result.get("secure_url"))
+                    .publicId(publicId)
+                    .isPrimary(isPrimary || !hasPrimary)
+                    .product(product)
+                    .build();
+
+            product.getImages().add(image);
+            productRepository.saveAndFlush(image.getProduct());
+
+            return ProductImageResponse.from(image);
+        } catch (IOException e) {
+            log.error("Lỗi upload ảnh đơn: {}", e.getMessage(), e);
+            throw new AppException(ErrorCode.IMAGE_UPLOAD_FAILED, "Không thể tải ảnh lên");
+        }
     }
 
     @Override
     @Transactional
     public void deleteImage(UUID productId, UUID imageId) {
-        ensureProductExists(productId);
-        ProductImage image = findImageOfProduct(productId, imageId);
+        Product product = findProduct(productId);
+        ProductImage target = findImage(product, imageId);
+        boolean wasPrimary = Boolean.TRUE.equals(target.getIsPrimary());
 
-        try {
-            cloudinary.uploader().destroy(image.getPublicId(), ObjectUtils.emptyMap());
-        } catch (IOException ex) {
-            // Lỗi dọn Cloudinary chỉ ghi log, không làm hỏng request
-            log.warn("Xóa ảnh trên Cloudinary thất bại cho publicId={}: {}", image.getPublicId(), ex.getMessage());
+        product.getImages().remove(target);
+        if (wasPrimary && !product.getImages().isEmpty()) {
+            product.getImages().get(0).setPrimary();
         }
-
-        boolean wasPrimary = Boolean.TRUE.equals(image.getIsPrimary());
-        productImageRepository.delete(image);
-
-        if (wasPrimary) {
-            productImageRepository.findFirstByProduct_ProductId(productId)
-                    .ifPresent(next -> {
-                        next.setIsPrimary(true);
-                        productImageRepository.save(next);
-                    });
-        }
+        productRepository.saveAndFlush(product);
+        destroyQuietly(target.getPublicId());
     }
 
     @Override
     @Transactional
-    public void setPrimaryImage(UUID productId, UUID imageId) {
-        ensureProductExists(productId);
-        ProductImage image = findImageOfProduct(productId, imageId);
+    public List<ProductImageResponse> setPrimary(UUID productId, UUID imageId) {
+        Product product = findProduct(productId);
+        ProductImage target = findImage(product, imageId);
 
-        if (Boolean.TRUE.equals(image.getIsPrimary())) {
-            return; // đã là primary rồi, idempotent
-        }
+        product.getImages().forEach(i -> i.setIsPrimary(false));
+        target.setPrimary();
+        productRepository.saveAndFlush(product);
+        return product.getImages().stream().map(ProductImageResponse::from).toList();
+    }
 
-        productImageRepository.findByProduct_ProductIdAndIsPrimaryTrue(productId)
-                .ifPresent(old -> {
-                    old.setIsPrimary(false);
-                    productImageRepository.save(old);
-                });
-
-        image.setPrimary();
-        productImageRepository.save(image);
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductImageResponse> getImages(UUID productId) {
+        return findProduct(productId).getImages().stream().map(ProductImageResponse::from).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductImageResponse> getImagesByProduct(UUID productId) {
-        ensureProductExists(productId);
-
-        return productImageRepository.findByProduct_ProductIdOrderByIsPrimaryDesc(productId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return getImages(productId); // Tái sử dụng hoặc gọi trực tiếp
     }
 
-    private void validateFile(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.INVALID_IMAGE_FILE, "File ảnh không được để trống");
-        }
-        // Set.of(...).contains(null) ném NullPointerException, nên phải kiểm tra null trước
-        String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {
-            throw new AppException(ErrorCode.INVALID_IMAGE_FILE);
+    /* ---------------- helpers ---------------- */
+
+    private Product findProduct(UUID productId) {
+        return productRepository.findById(productId)
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_KEY, "Không tìm thấy sản phẩm"));
+    }
+
+    private ProductImage findImage(Product product, UUID imageId) {
+        return product.getImages().stream()
+                .filter(i -> i.getImageId().equals(imageId))
+                .findFirst()
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_KEY, "Không tìm thấy ảnh của sản phẩm"));
+    }
+
+    private void validate(MultipartFile file) {
+        if (file.getContentType() == null || !ALLOWED_TYPES.contains(file.getContentType())) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Chỉ nhận ảnh PNG, JPG hoặc WEBP");
         }
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new AppException(ErrorCode.IMAGE_TOO_LARGE);
+            throw new AppException(ErrorCode.INVALID_KEY, "Mỗi ảnh tối đa 5MB");
         }
     }
 
-    private void ensureProductExists(UUID productId) {
-        if (!productRepository.existsById(productId)) {
-            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
+    private void destroyQuietly(String publicId) {
+        if (publicId == null || publicId.isBlank()) return;
+        try {
+            cloudinary.uploader().destroy(publicId, ObjectUtils.emptyMap());
+        } catch (Exception e) {
+            log.warn("Không thể xóa ảnh {} trên Cloudinary: {}", publicId, e.getMessage());
         }
-    }
-
-    private ProductImage findImageOfProduct(UUID productId, UUID imageId) {
-        return productImageRepository.findById(imageId)
-                .filter(img -> img.getProduct().getProductId().equals(productId))
-                .orElseThrow(() -> new AppException(ErrorCode.IMAGE_NOT_FOUND));
-    }
-
-    private ProductImageResponse toResponse(ProductImage img) {
-        return ProductImageResponse.builder()
-                .imageId(img.getImageId())
-                .imageUrl(img.getImageUrl())
-                .publicId(img.getPublicId())
-                .isPrimary(img.getIsPrimary())
-                .build();
     }
 }
