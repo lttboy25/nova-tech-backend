@@ -41,7 +41,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/logout")
-    public Response<Void> logout(@RequestBody RefreshTokenRequest request) throws ParseException {
+    public Response<Void> logout(@RequestBody LogoutRequest request) throws ParseException {
         authenticationService.logout(request);
         return Response.success("Logout successful", null);
     }
