@@ -7,6 +7,7 @@ import nhom11.nova.dto.product.*;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.service.ProductService;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -24,12 +25,14 @@ public class ProductController {
     private final ProductService productService;
 
     // 1. Thêm sản phẩm
+    @PreAuthorize("hasRole('MANAGER')")
     @PostMapping
     public Response<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
         return Response.success("Tạo sản phẩm thành công", productService.createProduct(request));
     }
 
     // 2. Sửa sản phẩm
+    @PreAuthorize("hasRole('MANAGER')")
     @PutMapping("/{id}")
     public Response<ProductResponse> updateProduct(
             @PathVariable("id") UUID id,
