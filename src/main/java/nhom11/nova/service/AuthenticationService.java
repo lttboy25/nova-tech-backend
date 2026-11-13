@@ -15,7 +15,7 @@ public interface AuthenticationService {
 
     LoginResponse refresh(RefreshTokenRequest request) throws ParseException;
 
-    void logout(RefreshTokenRequest request) throws ParseException;
+    void logout(LogoutRequest request) throws ParseException;
 
     void forgotPassword(ForgotPasswordRequest request);
 

@@ -21,6 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CategoryController {
 
+
     private final CategoryServiceImpl categoryService;
 
     @PreAuthorize("hasRole('MANAGER')")

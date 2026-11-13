@@ -104,4 +104,8 @@ public class JwtServiceImpl implements JwtService {
 
         return signedJWT.verify(new MACVerifier(secretKey));
     }
+
+    public Date extractExpiration(String token) throws ParseException {
+        return SignedJWT.parse(token).getJWTClaimsSet().getExpirationTime();
+    }
 }
