@@ -49,6 +49,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         private final AuditLogRepository auditLogRepository;
         private final EmailServiceImpl emailService;
         private final PasswordResetOtpRepository otpRepository;
+        private final JwtBlacklistServiceImpl jwtBlacklistService;
 
         private static final SecureRandom RANDOM = new SecureRandom();
         private static final int OTP_TTL_MINUTES = 5;
@@ -168,8 +169,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
 
         @Override
-        public void logout(RefreshTokenRequest request) throws ParseException {
-                refreshTokenServiceImpl.revokeToken(request.getRefreshToken());
+        public void logout(LogoutRequest request) throws ParseException {
+                jwtBlacklistService.revoke(request.getAccessToken());
+                jwtBlacklistService.revoke(request.getRefreshToken());
         }
 
 
