@@ -4,6 +4,7 @@ import com.nimbusds.jose.JOSEException;
 import nhom11.nova.entity.User;
 
 import java.text.ParseException;
+import java.util.Date;
 import java.util.UUID;
 
 public interface JwtService {
@@ -16,4 +17,6 @@ public interface JwtService {
     UUID extractUserId(String token) throws ParseException;
 
     boolean verifyToken(String token) throws ParseException, JOSEException;
+
+    Date extractExpiration(String token) throws ParseException;
 }
