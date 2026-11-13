@@ -42,9 +42,20 @@ public class SecurityConfig {
             "/categories/{id}/products",
             "/categories/{id}",
             "/categories",
+            "/categories/**",
+
+            "/brands",
+            "/brands/**",
+            "/brands/{id}",
+            "/brands/{id}/products",
+
             "/products/**",
             "/products",
+
+            "/search/**",
             "/ai/consult",
+            "/ai/related-products/**",
+
     };
 
     private final UserDetailServiceCustomizeImpl userDetailsService;
