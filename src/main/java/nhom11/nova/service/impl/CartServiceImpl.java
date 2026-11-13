@@ -146,4 +146,15 @@ public class CartServiceImpl implements CartService {
 
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
+
+    @Override
+    @Transactional
+    public CartResponseDTO clearCart(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(() -> new AppException(ErrorCode.CART_NOT_FOUND));
+        cart.clear();
+        return cartMapper.toResponseDTO(cartRepository.save(cart));
+    }
 }

@@ -15,6 +15,7 @@ import nhom11.nova.dto.response.ShippingResponse;
 import nhom11.nova.dto.response.ShippingTrackResponse;
 import nhom11.nova.repository.ShippingRepository;
 import nhom11.nova.service.ShippingService;
+import nhom11.nova.service.PaymentService;
 import nhom11.nova.util.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,6 +31,7 @@ public class ShippingServiceImpl implements ShippingService {
 
     private final ShippingRepository shippingRepository;
     private final OrderRepository orderRepository;
+    private final PaymentService paymentService;
 
     @Override
     public ShippingResponse createShipping(ShippingCreateRequest request) {
@@ -70,6 +72,7 @@ public class ShippingServiceImpl implements ShippingService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public ShippingResponse updateStatus(UUID shippingId, ShippingStatusUpdateRequest request) {
         Shipping shipping = shippingRepository.findById(shippingId)
                 .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
@@ -79,10 +82,12 @@ public class ShippingServiceImpl implements ShippingService {
         }
 
         shipping.updateStatus(request.getStatus());
+        syncOrderAfterShippingUpdate(shipping);
         return toResponse(shippingRepository.save(shipping));
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public ShippingResponse updateActualDeliveryDate(UUID shippingId, ActualDeliveryUpdateRequest request) {
         Shipping shipping = shippingRepository.findById(shippingId)
                 .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
@@ -93,8 +98,21 @@ public class ShippingServiceImpl implements ShippingService {
 
         shipping.setActualDeliveryDate(actual);
         shipping.setStatus(ShippingStatus.DELIVERED);
+        syncOrderAfterShippingUpdate(shipping);
 
         return toResponse(shippingRepository.save(shipping));
+    }
+
+    private void syncOrderAfterShippingUpdate(Shipping shipping) {
+        Order order = shipping.getOrder();
+        if (shipping.getStatus() == ShippingStatus.DELIVERED) {
+            order.setStatus(nhom11.nova.enums.OrderStatus.DELIVERED);
+            orderRepository.save(order);
+            if (order.getPayment() != null
+                    && order.getPayment().getStatus() == nhom11.nova.enums.PaymentStatus.UNPAID) {
+                paymentService.confirmPayment(order.getPayment().getPaymentId());
+            }
+        }
     }
 
     @Override
