@@ -43,4 +43,10 @@ public class CartController {
         String email = principal.getName();
         return Response.success("Cập nhật số lượng thành công", cartService.updateQuantityForCart(email, UUID.fromString(cartItem),quantity));
     }
+
+    @DeleteMapping
+    public Response<CartResponseDTO> clearCart(Principal principal) {
+        return Response.success("Xóa toàn bộ giỏ hàng thành công",
+                cartService.clearCart(principal.getName()));
+    }
 }

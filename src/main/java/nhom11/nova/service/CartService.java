@@ -14,4 +14,5 @@ public interface CartService {
     CartResponseDTO addProductInCart(String email,UUID productId);
     CartResponseDTO deleteProductInCart(String email, UUID productId);
     CartResponseDTO updateQuantityForCart(String email, UUID cartItemId, Integer number);
+    CartResponseDTO clearCart(String email);
 }

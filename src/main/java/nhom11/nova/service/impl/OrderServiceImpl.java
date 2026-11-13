@@ -159,7 +159,8 @@ public class OrderServiceImpl implements OrderService {
     public Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO) {
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasEmail(email))
-                        .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()));
+                        .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
+                        .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
 
         Page<Order> orders = orderRepository.findAll(specification, pageable);
         return orders.map(orderMapper :: toOrderSummaryResponseDTO);
@@ -170,7 +171,8 @@ public class OrderServiceImpl implements OrderService {
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasUserId(requestDTO.getUserId()))
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
-                        .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()));
+                        .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()))
+                        .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
 
         Page<Order> orders = orderRepository.findAll(specification, pageable);
         return orders.map(orderMapper :: toOrderSummaryResponseDTO);

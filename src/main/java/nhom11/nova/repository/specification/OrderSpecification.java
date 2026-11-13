@@ -37,14 +37,15 @@ public class OrderSpecification {
 
     public static Specification<Order> hasDate(LocalDate fromDate, LocalDate toDate){
         return (root, query, criteriaBuilder) -> {
-          if(fromDate == null || toDate == null) return criteriaBuilder.conjunction();
-
-          LocalDateTime from = fromDate.atStartOfDay();
-          LocalDateTime to = toDate.plusDays(1).atStartOfDay();
-
-          return criteriaBuilder.and(
-                  criteriaBuilder.greaterThanOrEqualTo(root.get("orderDate"),from),
-                  criteriaBuilder.lessThan(root.get("orderDate"), to));
+          var predicates = new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+          if (fromDate != null) {
+              predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("orderDate"), fromDate.atStartOfDay()));
+          }
+          if (toDate != null) {
+              predicates.add(criteriaBuilder.lessThan(root.get("orderDate"), toDate.plusDays(1).atStartOfDay()));
+          }
+          return predicates.isEmpty() ? criteriaBuilder.conjunction()
+                  : criteriaBuilder.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
         };
     }
 
