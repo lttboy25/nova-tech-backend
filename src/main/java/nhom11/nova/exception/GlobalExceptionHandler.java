@@ -35,11 +35,25 @@ public class GlobalExceptionHandler {
         return build(errorCode, errorCode.getMessage());
     }
 
-    // JSON sai định dạng, UUID/enum không hợp lệ trong body/path/param -> 400 thay vì 500
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<Response<Object>> handleBadInput(Exception ex) {
-        log.warn("Bad input: {}", ex.getMessage());
-        return build(ErrorCode.INVALID_KEY, ErrorCode.INVALID_KEY.getMessage());
+    // JSON sai định dạng, UUID/enum/số không đúng kiểu trong body -> trả 400 kèm message chi tiết
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Response<Object>> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
+        log.warn("Malformed JSON request: {}", ex.getMessage());
+
+        String message = "Dữ liệu gửi lên không đúng định dạng (sai kiểu dữ liệu số, ngày tháng hoặc cấu trúc JSON)";
+
+        // Nếu bạn muốn lấy chi tiết hơn nguyên nhân do trường nào (nếu parse được từ message của Jackson)
+        if (ex.getMessage() != null && ex.getMessage().contains("BigDecimal")) {
+            message = "Trường giá tiền (price) phải là kiểu số hợp lệ";
+        } else if (ex.getMessage() != null && ex.getMessage().contains("Integer")) {
+            message = "Trường tồn kho (stock) phải là số nguyên hợp lệ";
+        }
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Response.builder()
+                        .status(HttpStatus.BAD_REQUEST.value())
+                        .message(message)
+                        .build());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

@@ -49,15 +49,12 @@ public class SecurityConfig {
             "/brands/{id}",
             "/brands/{id}/products",
 
-            "/products/**",
-            "/products",
+
 
             "/search/**",
             "/ai/consult",
             "/ai/related-products/**",
-
     };
-
     private final UserDetailServiceCustomizeImpl userDetailsService;
     private final JwtDecoderConfig jwtDecoderConfig;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
