@@ -199,6 +199,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         @Override
         public LoginResponse refresh(RefreshTokenRequest request) throws ParseException {
                 String refreshToken = request.getRefreshToken();
+                if (jwtBlacklistService.isRevoked(refreshToken)) {
+                        throw new AppException(ErrorCode.INVALID_TOKEN);
+                }
 
                 if (!refreshTokenServiceImpl.isTokenValid(refreshToken)) {
                         throw new AppException(ErrorCode.INVALID_TOKEN);
@@ -222,8 +225,12 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         @Override
         public void logout(LogoutRequest request) throws ParseException {
-                jwtBlacklistService.revoke(request.getAccessToken());
-                jwtBlacklistService.revoke(request.getRefreshToken());
+                if (request.getAccessToken() != null) {
+                        jwtBlacklistService.revoke(request.getAccessToken());
+                }
+                if (request.getRefreshToken() != null) {
+                        jwtBlacklistService.revoke(request.getRefreshToken());
+                }
         }
 
 
