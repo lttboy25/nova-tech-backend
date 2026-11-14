@@ -15,12 +15,12 @@ import java.util.HexFormat;
 
 @Service
 @RequiredArgsConstructor
-public class JwtBlacklistServiceImpl {
+public class JwtBlacklistServiceImpl implements nhom11.nova.service.JwtBlacklistService {
 
     private final StringRedisTemplate redisTemplate;
     private final JwtService jwtService;
 
-    private static final String PREFIX = "jwt:blacklist:";
+    @Override
     public void revoke(String token) throws ParseException {
         String jti = jwtService.extractJti(token);
         Date exp = jwtService.extractExpiration(token);
@@ -29,6 +29,12 @@ public class JwtBlacklistServiceImpl {
         if (ttl.isNegative() || ttl.isZero()) return;
 
         redisTemplate.opsForValue().set(PREFIX + jti, "revoked", ttl);
+    }
+
+    @Override
+    public boolean isRevoked(String token) throws ParseException {
+        return Boolean.TRUE.equals(
+                redisTemplate.hasKey(PREFIX + jwtService.extractJti(token)));
     }
 
 }
