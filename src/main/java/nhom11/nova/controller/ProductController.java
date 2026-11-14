@@ -41,6 +41,7 @@ public class ProductController {
     }
 
     // 3 + 4. Xóa mềm / ngừng bán
+    @PreAuthorize("hasRole('MANAGER')")
     @DeleteMapping("/{productId}")
     public Response<Void> deleteProduct(@PathVariable("productId") UUID id) {
         productService.deleteProduct(id);

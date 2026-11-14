@@ -28,12 +28,15 @@ public enum ErrorCode {
     CATEGORY_NOT_FOUND(1301, "Category not found", HttpStatus.NOT_FOUND),
     CATEGORY_ALREADY_EXISTS(1302, "Category already exists", HttpStatus.CONFLICT),
     CATEGORY_IN_USE(1303, "Category still has related products", HttpStatus.CONFLICT),
+    CATEGORY_INACTIVE(1304, "Category is inactive, cannot add product", HttpStatus.BAD_REQUEST),
 
-    // Brand (14xx)
+
+ // Brand (14xx)
     BRAND_NOT_FOUND(1401, "Brand not found", HttpStatus.NOT_FOUND),
     BRAND_ALREADY_EXISTS(1402, "Brand already exists", HttpStatus.CONFLICT),
     BRAND_IN_USE(1403, "Brand still has related products", HttpStatus.CONFLICT),
     BRAND_STATUS_CONFLICT(1404, "Brand is already in this status", HttpStatus.CONFLICT),
+    BRAND_INACTIVE(1405, "Brand is inactive, cannot add product", HttpStatus.BAD_REQUEST),
 
     // Product / Image (15xx)
     PRODUCT_NOT_FOUND(1501, "Product not found", HttpStatus.NOT_FOUND),
