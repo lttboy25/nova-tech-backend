@@ -5,10 +5,7 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.request.*;
 import nhom11.nova.dto.auth.response.LoginResponse;
 import nhom11.nova.dto.auth.response.UserRespones;
-import nhom11.nova.entity.AuditLog;
-import nhom11.nova.entity.Cart;
-import nhom11.nova.entity.PasswordResetOtp;
-import nhom11.nova.entity.User;
+import nhom11.nova.entity.*;
 import nhom11.nova.enums.AuditAction;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.enums.UserStatus;
@@ -16,6 +13,7 @@ import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.AuditLogRepository;
 import nhom11.nova.repository.PasswordResetOtpRepository;
+import nhom11.nova.repository.RegistrationOtpRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.service.AuthenticationService;
 import nhom11.nova.util.RequestUtils;
@@ -55,52 +53,106 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         private static final int OTP_TTL_MINUTES = 5;
         private static final int MAX_ATTEMPTS = 5;
         private static final int RESEND_COOLDOWN_SECONDS = 60;
+        private final RegistrationOtpRepository registrationOtpRepository;
 
 
         @Override
-        public UserRespones registerCustomer(RegisterRequest registerRequest) {
-                return register(registerRequest, UserRole.CUSTOMER);
+        public void registerCustomer(RegisterRequest request) {
+                requestRegister(request, UserRole.CUSTOMER);
         }
 
         @Override
-        public UserRespones registerManager(RegisterRequest registerRequest) {
-                return register(registerRequest, UserRole.MANAGER);
+        public void registerManager(RegisterRequest request) {
+                requestRegister(request, UserRole.MANAGER);
         }
 
-        private UserRespones register(RegisterRequest registerRequest, UserRole role) {
-                if (userRepository.findByEmail(registerRequest.getEmail()).isPresent()) {
+        @Transactional
+        protected void requestRegister(RegisterRequest req, UserRole role) {
+                if (userRepository.existsUserByEmail(req.getEmail())
+                        || userRepository.existsUserByPhone(req.getPhone())) {
                         throw new AppException(ErrorCode.USER_EXISTED);
                 }
 
-                String encodedPassword = passwordEncoder.encode(registerRequest.getPassword());
+                RegistrationOtp pending = registrationOtpRepository.findByEmail(req.getEmail()).orElse(null);
+
+                if (pending != null && pending.getCreatedAt()
+                        .plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
+                        throw new AppException(ErrorCode.OTP_TOO_SOON); // thêm vào ErrorCode
+                }
+                if (pending == null) pending = new RegistrationOtp();
+
+                String otp = String.format("%06d", RANDOM.nextInt(1_000_000));
+                LocalDateTime now = LocalDateTime.now();
+
+                // Ghi đè bản ghi cũ (nếu có) thay vì delete + insert, tránh vướng unique(email)
+                pending.setEmail(req.getEmail());
+                pending.setPhone(req.getPhone());
+                pending.setFullName(req.getFullname());
+                pending.setAddress(req.getAddress() == null ? "" : req.getAddress());
+                pending.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+                pending.setRole(role);
+                pending.setOtpHash(passwordEncoder.encode(otp));
+                pending.setAttempts(0);
+                pending.setCreatedAt(now);
+                pending.setExpiryTime(now.plusMinutes(OTP_TTL_MINUTES));
+                registrationOtpRepository.save(pending);
+
+                emailService.send(req.getEmail(), "Mã OTP xác nhận đăng ký Nova Tech",
+                        "Mã OTP của bạn là: " + otp + "\nMã có hiệu lực " + OTP_TTL_MINUTES
+                                + " phút. Không chia sẻ mã này cho bất kỳ ai.");
+        }
+
+        @Override
+        @Transactional(dontRollbackOn = AppException.class) // giữ lại attempts++ / xóa OTP hết hạn
+        public UserRespones verifyRegister(VerifyOtpRequest request) {
+                String email = request.getEmail();
+                RegistrationOtp rec = registrationOtpRepository.findByEmail(email)
+                        .orElseThrow(() -> new AppException(ErrorCode.OTP_INVALID));
+
+                if (rec.getExpiryTime().isBefore(LocalDateTime.now()) || rec.getAttempts() >= MAX_ATTEMPTS) {
+                        registrationOtpRepository.delete(rec);
+                        throw new AppException(ErrorCode.OTP_INVALID);
+                }
+                if (!passwordEncoder.matches(request.getOtp(), rec.getOtpHash())) {
+                        rec.setAttempts(rec.getAttempts() + 1);
+                        registrationOtpRepository.save(rec);
+                        throw new AppException(ErrorCode.OTP_INCORRECT);
+                }
+
+                // Kiểm tra lại, phòng trường hợp trong 5 phút chờ có người khác đã đăng ký email/phone này
+                if (userRepository.existsUserByEmail(rec.getEmail())
+                        || userRepository.existsUserByPhone(rec.getPhone())) {
+                        registrationOtpRepository.delete(rec);
+                        throw new AppException(ErrorCode.USER_EXISTED);
+                }
 
                 User user = User.builder()
-                        .fullName(registerRequest.getFullname())
-                        .email(registerRequest.getEmail())
-                        .phone(registerRequest.getPhone())
-                        .address(registerRequest.getAddress() == null ? "" : registerRequest.getAddress())
-                        .password(encodedPassword)
-                        .role(role)
+                        .fullName(rec.getFullName())
+                        .email(rec.getEmail())
+                        .phone(rec.getPhone())
+                        .address(rec.getAddress())
+                        .password(rec.getPasswordHash())   // đã hash ở bước 1
+                        .role(rec.getRole())
                         .createdAt(LocalDateTime.now())
                         .status(UserStatus.ACTIVE)
                         .build();
 
-                Cart newCart = Cart.builder()
-                        .user(user)
-                        .build();
-                user.setCart(newCart);
-
+                Cart cart = Cart.builder().user(user).build();
+                user.setCart(cart);
                 userRepository.save(user);
+
+                registrationOtpRepository.delete(rec);
 
                 emailService.send(user.getEmail(), "Đăng ký tài khoản Nova Tech thành công",
                         "Xin chào,\n\nTài khoản " + user.getEmail()
                                 + " của bạn đã được tạo thành công trên Nova Tech.\n\nCảm ơn bạn đã đăng ký!");
 
                 return UserRespones.builder()
-                        .email(user.getEmail())
-                        .password(encodedPassword)
+                        .email(user.getEmail())   // không trả password nữa
                         .build();
         }
+
+
 
 
         @Override

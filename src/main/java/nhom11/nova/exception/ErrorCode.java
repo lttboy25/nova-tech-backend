@@ -11,10 +11,10 @@ public enum ErrorCode {
     INVALID_TOKEN(1003, "Token is invalid or expired", HttpStatus.UNAUTHORIZED),
     REFRESH_TOKEN_REVOKED(1004, "Refresh token has been revoked", HttpStatus.UNAUTHORIZED),
     INVALID_CREDENTIALS(1005, "Email or password is incorrect", HttpStatus.UNAUTHORIZED),
+    OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.UNAUTHORIZED),
 
-
-    // User (11xx)
-    USER_EXISTED(1101, "Email already exists", HttpStatus.CONFLICT),
+   // User (11xx)
+    USER_EXISTED(1101, "Your infomation (Email or Phone number) already exists", HttpStatus.CONFLICT),
     USER_NOT_EXISTED(1102, "User not existed", HttpStatus.NOT_FOUND),
     INVALID_PASSWORD(1103, "Password is incorrect", HttpStatus.BAD_REQUEST),
     USER_INACTIVE(1104, "Account has been deactivated", HttpStatus.FORBIDDEN),
@@ -65,40 +65,40 @@ public enum ErrorCode {
     PAYMENT_FAILED(1804, "Payment processing failed", HttpStatus.BAD_REQUEST),
     RECEIPT_NOT_FOUND(1805, "Receipt not found for this payment", HttpStatus.NOT_FOUND),
 
+
     // Validation (19xx)
     INVALID_KEY(1900, "Invalid input data", HttpStatus.BAD_REQUEST),
     INVALID_SORT_FIELD(1901, "Invalid sort field", HttpStatus.BAD_REQUEST),
     INVALID_PAGE_SIZE(1902, "Page size must be at least 1", HttpStatus.BAD_REQUEST),
     INVALID_DATE_RANGE(1903, "Start date must not be after end date", HttpStatus.BAD_REQUEST),
+    INVALID_TEMP(1904, "Invalid price range", HttpStatus.BAD_REQUEST),
+    REASON_REQUIRED(1905, "Reason is required", HttpStatus.BAD_REQUEST),
+    INVALID_STATUS(1906, "Invalid status value", HttpStatus.BAD_REQUEST),
+    NAME_REQUIRED(1907, "Name is required", HttpStatus.BAD_REQUEST),
+    NAME_INVALID_LENGTH(1908, "Name must be between 2 and 100 characters", HttpStatus.BAD_REQUEST),
+    EMAIL_REQUIRED(1909, "Email is required", HttpStatus.BAD_REQUEST),
+    EMAIL_INVALID(1910, "Email is invalid", HttpStatus.BAD_REQUEST),
+    EMAIL_TOO_LONG(1911, "Email must not exceed 255 characters", HttpStatus.BAD_REQUEST),
+    PHONE_REQUIRED(1912, "Phone is required", HttpStatus.BAD_REQUEST),
+    PASSWORD_REQUIRED(1914, "Password is required", HttpStatus.BAD_REQUEST),
+    PASSWORD_TOO_SHORT(1915, "Password must be at least 6 characters", HttpStatus.BAD_REQUEST),
+    PASSWORD_WEAK(1916, "Password must contain at least one letter and one special character", HttpStatus.BAD_REQUEST),
+    ROLE_REQUIRED(1917, "Role is required", HttpStatus.BAD_REQUEST),
+    IMAGE_URL_INVALID(1925, "Image URL must start with http:// or https://", HttpStatus.BAD_REQUEST),
+    FULLNAME_REQUIRED(1928, "Full name is required", HttpStatus.BAD_REQUEST),
+    FULLNAME_INVALID_LENGTH(1929, "Full name must be between 2 and 100 characters", HttpStatus.BAD_REQUEST),
+    FULLNAME_INVALID(1930, "Full name contains invalid characters", HttpStatus.BAD_REQUEST),
+    ADDRESS_TOO_LONG(1931, "Address must not exceed 255 characters", HttpStatus.BAD_REQUEST),
+    PASSWORD_INVALID_LENGTH(1932, "Password must be between 8 and 64 characters", HttpStatus.BAD_REQUEST),
+    OTP_TOO_LONG(1933, "OTP must not exceed 6 characters", HttpStatus.BAD_REQUEST),
+    EMAIL_MUST_BE_GMAIL(1934, "Email must end with @gmail.com", HttpStatus.BAD_REQUEST),
+
+
 
     // Shipping (20xx)
     SHIPPING_NOT_FOUND(2001, "Shipping not found", HttpStatus.NOT_FOUND),
     SHIPPING_ALREADY_EXISTS(2002, "Order already has shipping info", HttpStatus.CONFLICT),
     SHIPPING_INVALID_STATE(2003, "Shipping cannot be updated in its current state", HttpStatus.CONFLICT),
-    INVALID_TEMP(2004, "Invalid price range", HttpStatus.BAD_REQUEST),
-    REASON_REQUIRED(2005, "Reason is required", HttpStatus.BAD_REQUEST),
-    INVALID_STATUS(2006, "Invalid status value", HttpStatus.BAD_REQUEST),
-    NAME_REQUIRED(2007, "Name is required", HttpStatus.BAD_REQUEST),
-    NAME_INVALID_LENGTH(2008, "Name must be between 2 and 100 characters", HttpStatus.BAD_REQUEST),
-    EMAIL_REQUIRED(2009, "Email is required", HttpStatus.BAD_REQUEST),
-    EMAIL_INVALID(2010, "Email is invalid", HttpStatus.BAD_REQUEST),
-    EMAIL_TOO_LONG(2011, "Email must not exceed 255 characters", HttpStatus.BAD_REQUEST),
-    PHONE_REQUIRED(2012, "Phone is required", HttpStatus.BAD_REQUEST),
-    PHONE_INVALID(2013, "Phone must have 10 digits and start with 0", HttpStatus.BAD_REQUEST),
-    PASSWORD_REQUIRED(2014, "Password is required", HttpStatus.BAD_REQUEST),
-    PASSWORD_TOO_SHORT(2015, "Password must be at least 6 characters", HttpStatus.BAD_REQUEST),
-    PASSWORD_WEAK(2016, "Password must contain at least one letter and one special character", HttpStatus.BAD_REQUEST),
-    ROLE_REQUIRED(2017, "Role is required", HttpStatus.BAD_REQUEST),
-    DL_NUMBER_REQUIRED(2018, "Driver license number is required", HttpStatus.BAD_REQUEST),
-    DL_NUMBER_INVALID(2019, "Driver license number must be 8 to 20 letters or digits", HttpStatus.BAD_REQUEST),
-    EXPIRATION_DATE_REQUIRED(2020, "Expiration date is required", HttpStatus.BAD_REQUEST),
-    EXPIRATION_DATE_PAST(2021, "Expiration date must be in the future", HttpStatus.BAD_REQUEST),
-    SELFIE_REQUIRED(2022, "Selfie image is required", HttpStatus.BAD_REQUEST),
-    FRONT_IMG_REQUIRED(2023, "Front image is required", HttpStatus.BAD_REQUEST),
-    BACK_IMG_REQUIRED(2024, "Back image is required", HttpStatus.BAD_REQUEST),
-    IMAGE_URL_INVALID(2025, "Image URL must start with http:// or https://", HttpStatus.BAD_REQUEST),
-    ID_NUMBER_REQUIRED(2026, "ID number is required", HttpStatus.BAD_REQUEST),
-    ID_NUMBER_INVALID(2027, "ID number must have 9 or 12 digits", HttpStatus.BAD_REQUEST),
 
     // Audit log (21xx)
     AUDIT_LOG_NOT_FOUND(2101, "Audit log not found", HttpStatus.NOT_FOUND),

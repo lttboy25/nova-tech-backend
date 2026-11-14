@@ -7,9 +7,11 @@ import nhom11.nova.dto.auth.response.UserRespones;
 import java.text.ParseException;
 
 public interface AuthenticationService {
-    UserRespones registerManager(RegisterRequest registerRequest);
+    void registerManager(RegisterRequest registerRequest);
 
-    UserRespones registerCustomer(RegisterRequest registerRequest);
+    void registerCustomer(RegisterRequest registerRequest);
+
+    UserRespones verifyRegister(VerifyOtpRequest request);
 
     LoginResponse login(LoginRequest loginRequest) throws ParseException;
 
