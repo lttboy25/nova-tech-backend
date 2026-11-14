@@ -55,19 +55,19 @@ public class OrderController {
     }
 
     @GetMapping("/admin")
-    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public Response<Page<OrderSummaryResponseDTO>> getAllOrderByManager(@ModelAttribute OrderGetAllRequestDTO requestDTO, Pageable pageable){
         return Response.success("Lấy danh sách đơn hàng quản lý thành công", orderService.getAllOrderByManager(pageable, requestDTO));
     }
 
     @GetMapping("/admin/{orderId}")
-    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public Response<OrderResponseDTO> getOrderDetailByManager(@PathVariable String orderId){
         return Response.success("Lấy chi tiết đơn hàng thành công", orderService.getOrderDetailByManager(orderId));
     }
 
     @PatchMapping("/admin/{orderId}")
-    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public Response<OrderResponseDTO> updateOrderStatus(@PathVariable String orderId, @RequestParam OrderStatus status){
         return Response.success("Cập nhật trạng thái đơn hàng thành công", orderService.updateOrderStatus(orderId, status));
     }
@@ -79,7 +79,7 @@ public class OrderController {
     }
 
     @PatchMapping("/admin/status")
-    @PreAuthorize("hasRole('ROLE_MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     public Response<List<OrderSummaryResponseDTO>> updateOrderStatusBatch(@RequestBody OrderUpdateStatusBatchRequestDTO requestDTO){
         return Response.success("Cập nhật trạng thái đơn hàng hàng loạt thành công", orderService.updateOrderStatusBatch(requestDTO));
     }

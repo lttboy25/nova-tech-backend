@@ -71,7 +71,7 @@ public class Cart {
     }
 
     public void clear() {
-        cartItems.clear();
+        new ArrayList<>(cartItems).forEach(this::removeItem);
     }
 
     @PrePersist

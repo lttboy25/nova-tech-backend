@@ -7,6 +7,7 @@ import nhom11.nova.entity.Cart;
 import nhom11.nova.entity.CartItem;
 import nhom11.nova.entity.Product;
 import nhom11.nova.entity.User;
+import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.mapper.CartMapper;
 import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.ProductRepository;
@@ -35,6 +36,7 @@ public class CartServiceImpl implements CartService {
     private final ProductRepository productRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public CartResponseDTO getCartByUserId(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
@@ -53,6 +55,10 @@ public class CartServiceImpl implements CartService {
                 .orElseThrow(()->new AppException(ErrorCode.CART_NOT_FOUND));
         Product product = productRepository.findById(productId)
                 .orElseThrow(()->new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_DELETED);
+        }
 
         CartItem  cartItemIsExisted = cart.getCartItems()
                 .stream()
@@ -118,18 +124,37 @@ public class CartServiceImpl implements CartService {
         if (quantity == null) {
             throw new AppException(ErrorCode.INVALID_QUANTITY);
         }
-        int newQuantity = cartItem.getQuantity() + quantity;
+        if (quantity == 0) {
+            throw new AppException(ErrorCode.INVALID_QUANTITY);
+        }
+        int newQuantity = Math.addExact(cartItem.getQuantity(), quantity);
 
         if (newQuantity < 1) {
             throw new AppException(ErrorCode.INVALID_QUANTITY);
         }
 
-        if (newQuantity > cartItem.getProduct().getStock()) {
+        Product currentProduct = productRepository.findById(cartItem.getProduct().getProductId())
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+        if (currentProduct.getStatus() != ProductStatus.ACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_DELETED);
+        }
+        if (newQuantity > currentProduct.getStock()) {
             throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
         }
 
         cartItem.setQuantity(newQuantity);
 
+        return cartMapper.toResponseDTO(cartRepository.save(cart));
+    }
+
+    @Override
+    @Transactional
+    public CartResponseDTO clearCart(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(() -> new AppException(ErrorCode.CART_NOT_FOUND));
+        cart.clear();
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
 }
