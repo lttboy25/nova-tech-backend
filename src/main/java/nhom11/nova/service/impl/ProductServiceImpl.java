@@ -7,6 +7,7 @@ import nhom11.nova.entity.Category;
 import nhom11.nova.entity.Product;
 import nhom11.nova.entity.ProductImage;
 import nhom11.nova.enums.BrandStatus;
+import nhom11.nova.enums.CategoryStatus;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.enums.StockAjustmentType;
 import nhom11.nova.exception.AppException;
@@ -47,8 +48,10 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_FOUND));
 
         if (brand.getBrandStatus() != BrandStatus.ACTIVE) {
-            throw new AppException(ErrorCode.BRAND_STATUS_CONFLICT,
-                    "Không thể thêm sản phẩm cho thương hiệu chưa ở trạng thái ACTIVE");
+            throw new AppException(ErrorCode.BRAND_INACTIVE);
+        }
+        if (category.getStatus() != CategoryStatus.ACTIVE) {
+            throw new AppException(ErrorCode.CATEGORY_INACTIVE);
         }
 
         String name = request.name().trim();
@@ -99,6 +102,7 @@ public class ProductServiceImpl implements ProductService {
         product.setDescription(request.description());
         product.setPrice(request.price());
         product.setStock(request.stock());
+        syncStockStatus(product);
 
         return toResponse(productRepository.save(product));
     }
@@ -108,10 +112,12 @@ public class ProductServiceImpl implements ProductService {
     public void deleteProduct(UUID productId) {
         Product product = findProduct(productId);
 
-        if (product.getStatus() != ProductStatus.INACTIVE) {
-            product.deactivate();
-            productRepository.save(product);
+        if (product.getStatus() == ProductStatus.INACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_DELETED, "Sản phẩm đã bị xóa trước đó");
         }
+
+        product.deactivate();
+        productRepository.save(product);
     }
 
     @Override
@@ -122,6 +128,7 @@ public class ProductServiceImpl implements ProductService {
         // Bản cũ kiểm tra ngược (!= INACTIVE). Đúng ra chỉ kích hoạt khi đang INACTIVE.
         if (product.getStatus() == ProductStatus.INACTIVE) {
             product.activate();
+            syncStockStatus(product);
             productRepository.save(product);
         }
     }
@@ -147,6 +154,8 @@ public class ProductServiceImpl implements ProductService {
         }
 
         product.updateStockProduct(delta);
+        syncStockStatus(product);
+
         productRepository.save(product);
     }
 
@@ -251,5 +260,11 @@ public class ProductServiceImpl implements ProductService {
                 p.getBrand().getBrandId(), p.getBrand().getBrandName(),
                 p.getCategory().getCategoryId(), p.getCategory().getCategoryName(),
                 p.getCreatedAt());
+    }
+
+    // Chỉ đổi ACTIVE <-> OUT_OF_STOCK. Sản phẩm INACTIVE (đã xóa mềm) thì giữ nguyên.
+    private void syncStockStatus(Product product) {
+        if (product.getStatus() == ProductStatus.INACTIVE) return;
+        product.setStatus(product.getStock() == 0 ? ProductStatus.OUT_OF_STOCK : ProductStatus.ACTIVE);
     }
 }

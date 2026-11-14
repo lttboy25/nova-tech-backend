@@ -54,10 +54,14 @@ public class CartServiceImpl implements CartService {
         Cart cart = cartRepository.findByUser(user)
                 .orElseThrow(()->new AppException(ErrorCode.CART_NOT_FOUND));
         Product product = productRepository.findById(productId)
-                .orElseThrow(()->new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
 
-        if (product.getStatus() != ProductStatus.ACTIVE) {
-            throw new AppException(ErrorCode.PRODUCT_DELETED);
+
+        if (product.getStatus() == ProductStatus.INACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND, "Sản phẩm không còn được bán");
+        }
+        if (product.getStatus() == ProductStatus.OUT_OF_STOCK || product.getStock() <= 0) {
+            throw new AppException(ErrorCode.INSUFFICIENT_STOCK, "Sản phẩm đã hết hàng");
         }
 
         CartItem  cartItemIsExisted = cart.getCartItems()
@@ -135,8 +139,8 @@ public class CartServiceImpl implements CartService {
 
         Product currentProduct = productRepository.findById(cartItem.getProduct().getProductId())
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
-        if (currentProduct.getStatus() != ProductStatus.ACTIVE) {
-            throw new AppException(ErrorCode.PRODUCT_DELETED);
+        if (currentProduct.getStatus() == ProductStatus.INACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND, "Sản phẩm không còn được bán");
         }
         if (newQuantity > currentProduct.getStock()) {
             throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
