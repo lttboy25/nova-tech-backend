@@ -1,5 +1,6 @@
 package nhom11.nova.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.user.ChangePasswordRequest;
@@ -34,7 +35,7 @@ public class UserController {
     }
 
     @PutMapping("/change-password")
-    public Response<Void> changePassword(@RequestBody ChangePasswordRequest request) {
+    public Response<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         userService.changePassword(request);
         return Response.success("Đổi mật khẩu thành công", null);
     }

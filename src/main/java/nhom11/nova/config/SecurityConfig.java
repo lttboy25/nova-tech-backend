@@ -35,7 +35,7 @@ public class SecurityConfig {
             "/auth/logout",
             "/auth/refresh",
             "/auth/register",
-            "/auth/register-manager",
+            "/auth/register/verify",
             "/auth/forgot-password",
             "/auth/verify-otp",
 
