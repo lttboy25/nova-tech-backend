@@ -7,10 +7,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.util.List;
 
 @RestControllerAdvice
 @Slf4j
@@ -23,18 +29,41 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Response<Object>> handleValidation(MethodArgumentNotValidException ex) {
+        // Danh sách lỗi theo từng field: "stock: Tồn kho khi tạo sản phẩm tối thiểu là 1"
+        List<String> errors = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> e.getField() + ": " + resolveMessage(e.getDefaultMessage()))
+                .toList();
+
         ErrorCode errorCode = ErrorCode.INVALID_KEY;
-        // getFieldError() có thể null (lỗi cấp class) nên phải kiểm tra
-        if (ex.getFieldError() != null && ex.getFieldError().getDefaultMessage() != null) {
+        String message = errorCode.getMessage();
+
+        FieldError first = ex.getBindingResult().getFieldError();
+        if (first != null && first.getDefaultMessage() != null) {
+            String raw = first.getDefaultMessage();
             try {
-                errorCode = ErrorCode.valueOf(ex.getFieldError().getDefaultMessage());
-            } catch (IllegalArgumentException ignored) {
-                // message không trùng tên ErrorCode -> dùng INVALID_KEY
+                errorCode = ErrorCode.valueOf(raw);      // message là tên enum (kiểu cũ)
+                message = errorCode.getMessage();
+            } catch (IllegalArgumentException e) {
+                message = raw;                           // message tiếng Việt của annotation -> dùng luôn
             }
         }
-        return build(errorCode, errorCode.getMessage());
+
+        return ResponseEntity.status(errorCode.getStatusCode())
+                .body(Response.builder()
+                        .status(errorCode.getCode())
+                        .message(message)
+                        .errors(errors)
+                        .build());
     }
 
+    private String resolveMessage(String raw) {
+        if (raw == null) return ErrorCode.INVALID_KEY.getMessage();
+        try {
+            return ErrorCode.valueOf(raw).getMessage();
+        } catch (IllegalArgumentException e) {
+            return raw;
+        }
+    }
     // JSON sai định dạng, UUID/enum/số không đúng kiểu trong body -> trả 400 kèm message chi tiết
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Response<Object>> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
@@ -58,7 +87,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Response<Object>> handleAccessDenied(AccessDeniedException ex) {
-        return build(ErrorCode.UNAUTHORIZED, ErrorCode.UNAUTHORIZED.getMessage());
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
+            return build(ErrorCode.UNAUTHENTICATED, ErrorCode.UNAUTHENTICATED.getMessage());   // 401
+        }
+        return build(ErrorCode.UNAUTHORIZED, ErrorCode.UNAUTHORIZED.getMessage());             // 403
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
