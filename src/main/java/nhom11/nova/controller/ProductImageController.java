@@ -51,4 +51,11 @@ public class ProductImageController {
         productImageService.deleteImage(productId, imageId);
         return Response.success("Xóa ảnh sản phẩm thành công", null);
     }
+
+    @GetMapping
+    public Response<List<ProductImageResponse>> getImages(
+            @PathVariable("productId") UUID productId) {
+        return Response.success("Lấy ảnh sản phẩm thành công", productImageServiceImpl.getImages(productId));
+    }
+
 }
