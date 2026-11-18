@@ -13,7 +13,7 @@ public enum ErrorCode {
     INVALID_CREDENTIALS(1005, "Email or password is incorrect", HttpStatus.UNAUTHORIZED),
     OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.UNAUTHORIZED),
 
-   // User (11xx)
+    // User (11xx)
     USER_EXISTED(1101, "Your infomation (Email or Phone number) already exists", HttpStatus.CONFLICT),
     USER_NOT_EXISTED(1102, "User not existed", HttpStatus.NOT_FOUND),
     INVALID_PASSWORD(1103, "Password is incorrect", HttpStatus.BAD_REQUEST),
@@ -31,7 +31,7 @@ public enum ErrorCode {
     CATEGORY_INACTIVE(1304, "Category is inactive, cannot add product", HttpStatus.BAD_REQUEST),
 
 
- // Brand (14xx)
+    // Brand (14xx)
     BRAND_NOT_FOUND(1401, "Brand not found", HttpStatus.NOT_FOUND),
     BRAND_ALREADY_EXISTS(1402, "Brand already exists", HttpStatus.CONFLICT),
     BRAND_IN_USE(1403, "Brand still has related products", HttpStatus.CONFLICT),
@@ -67,6 +67,8 @@ public enum ErrorCode {
     PAYMENT_ALREADY_PROCESSED(1803, "Payment has already been processed", HttpStatus.CONFLICT),
     PAYMENT_FAILED(1804, "Payment processing failed", HttpStatus.BAD_REQUEST),
     RECEIPT_NOT_FOUND(1805, "Receipt not found for this payment", HttpStatus.NOT_FOUND),
+    PAYMENT_ORDER_CANCELLED(1806, "Order has been cancelled, payment is not allowed", HttpStatus.BAD_REQUEST),
+    PAYMENT_METHOD_NOT_PROCESSABLE(1807, "Cash payments are confirmed by a manager on delivery, not processed online", HttpStatus.BAD_REQUEST),
 
 
     // Validation (19xx)
@@ -102,6 +104,9 @@ public enum ErrorCode {
     SHIPPING_NOT_FOUND(2001, "Shipping not found", HttpStatus.NOT_FOUND),
     SHIPPING_ALREADY_EXISTS(2002, "Order already has shipping info", HttpStatus.CONFLICT),
     SHIPPING_INVALID_STATE(2003, "Shipping cannot be updated in its current state", HttpStatus.CONFLICT),
+    SHIPPING_INVALID_TRANSITION(2004, "Invalid shipping status transition", HttpStatus.BAD_REQUEST),
+    SHIPPING_ORDER_CANCELLED(2005, "Order has been cancelled, shipping cannot be updated", HttpStatus.BAD_REQUEST),
+    INVALID_DELIVERY_DATE(2006, "Actual delivery date is invalid", HttpStatus.BAD_REQUEST),
 
     // Audit log (21xx)
     AUDIT_LOG_NOT_FOUND(2101, "Audit log not found", HttpStatus.NOT_FOUND),

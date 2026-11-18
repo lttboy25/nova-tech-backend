@@ -5,6 +5,7 @@ import nhom11.nova.entity.Order;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.entity.Shipping;
+import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.repository.OrderRepository;
 import nhom11.nova.dto.ActualDeliveryUpdateRequest;
@@ -16,6 +17,7 @@ import nhom11.nova.dto.response.ShippingTrackResponse;
 import nhom11.nova.repository.ShippingRepository;
 import nhom11.nova.service.ShippingService;
 import nhom11.nova.service.PaymentService;
+import nhom11.nova.util.OrderIdValidator;
 import nhom11.nova.util.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 @Service
@@ -39,6 +42,7 @@ public class ShippingServiceImpl implements ShippingService {
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
         checkOwnership(order);
+        ensureOrderNotCancelled(order);
 
         if (shippingRepository.findByOrder_OrderId(order.getOrderId()).isPresent()) {
             throw new AppException(ErrorCode.SHIPPING_ALREADY_EXISTS);
@@ -49,7 +53,7 @@ public class ShippingServiceImpl implements ShippingService {
                 .recipientName(request.getRecipientName())
                 .recipientPhone(request.getRecipientPhone())
                 .shippingAddress(request.getShippingAddress())
-                .shippingMethod(request.getShippingMethod())
+                .shippingMethod(request.getShippingMethod().trim().toUpperCase())
                 .build();
 
         Shipping saved = shippingRepository.save(shipping);
@@ -77,11 +81,27 @@ public class ShippingServiceImpl implements ShippingService {
         Shipping shipping = shippingRepository.findById(shippingId)
                 .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
 
-        if (request.getStatus() == null) {
+        ShippingStatus next = request.getStatus();
+        if (next == null) {
             throw new AppException(ErrorCode.INVALID_KEY, "Trạng thái giao hàng không được để trống");
         }
 
-        shipping.updateStatus(request.getStatus());
+        // Gửi lại đúng trạng thái hiện tại: không đổi gì
+        if (next == shipping.getStatus()) {
+            return toResponse(shipping);
+        }
+
+        if (next != ShippingStatus.CANCELLED) {
+            ensureOrderNotCancelled(shipping.getOrder());
+        }
+
+        if (!shipping.canTransitionTo(next)) {
+            throw new AppException(ErrorCode.SHIPPING_INVALID_TRANSITION,
+                    "Không thể chuyển trạng thái giao hàng từ " + shipping.getStatus() + " sang " + next
+                            + ". Luồng hợp lệ: PENDING → SHIPPING → DELIVERED, hoặc CANCELLED khi chưa giao");
+        }
+
+        shipping.updateStatus(next);
         syncOrderAfterShippingUpdate(shipping);
         return toResponse(shippingRepository.save(shipping));
     }
@@ -92,9 +112,30 @@ public class ShippingServiceImpl implements ShippingService {
         Shipping shipping = shippingRepository.findById(shippingId)
                 .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND));
 
-        LocalDateTime actual = request.getActualDeliveryDate() != null
-                ? request.getActualDeliveryDate()
-                : LocalDateTime.now();
+        LocalDateTime actual = request.getActualDeliveryDate();
+        if (actual == null) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Ngày giao thực tế (actualDeliveryDate) không được để trống");
+        }
+
+        ensureOrderNotCancelled(shipping.getOrder());
+        if (shipping.getStatus() == ShippingStatus.CANCELLED) {
+            throw new AppException(ErrorCode.SHIPPING_INVALID_TRANSITION,
+                    "Vận đơn đã hủy, không thể ghi nhận ngày giao thực tế");
+        }
+
+        // Cho lệch 5 phút để không chặn nhầm khi đồng hồ máy khách nhanh hơn máy chủ một chút
+        if (actual.isAfter(LocalDateTime.now().plusMinutes(5))) {
+            throw new AppException(ErrorCode.INVALID_DELIVERY_DATE,
+                    "Ngày giao thực tế không được ở tương lai");
+        }
+
+        // So theo ngày (không theo giờ): giao trong cùng ngày đặt hàng vẫn hợp lệ
+        LocalDateTime orderDate = shipping.getOrder().getOrderDate();
+        if (orderDate != null && actual.toLocalDate().isBefore(orderDate.toLocalDate())) {
+            throw new AppException(ErrorCode.INVALID_DELIVERY_DATE,
+                    "Ngày giao thực tế không được trước ngày đặt hàng ("
+                            + orderDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")");
+        }
 
         shipping.setActualDeliveryDate(actual);
         shipping.setStatus(ShippingStatus.DELIVERED);
@@ -145,6 +186,8 @@ public class ShippingServiceImpl implements ShippingService {
 
     @Override
     public ShippingResponse getByOrderId(String orderId) {
+        OrderIdValidator.requireValid(orderId);
+
         Shipping shipping = shippingRepository.findByOrder_OrderId(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.SHIPPING_NOT_FOUND,
                         "Đơn hàng chưa có thông tin giao hàng"));
@@ -152,6 +195,13 @@ public class ShippingServiceImpl implements ShippingService {
         checkOwnership(shipping.getOrder());
 
         return toResponse(shipping);
+    }
+
+    private void ensureOrderNotCancelled(Order order) {
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new AppException(ErrorCode.SHIPPING_ORDER_CANCELLED,
+                    "Đơn hàng " + order.getOrderId() + " đã bị hủy, không thể tạo/cập nhật giao hàng");
+        }
     }
 
     private void checkOwnership(Order order) {
