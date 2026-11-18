@@ -1,5 +1,6 @@
 package nhom11.nova.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.PaymentCreateRequest;
 import nhom11.nova.dto.auth.response.Response;
@@ -41,7 +42,7 @@ public class PaymentController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<PaymentResponse> createPayment(@RequestBody PaymentCreateRequest request) {
+    public Response<PaymentResponse> createPayment(@Valid @RequestBody PaymentCreateRequest request) {
         PaymentResponse result = paymentService.createPayment(request);
         return Response.success("Tạo yêu cầu thanh toán thành công", result);
     }

@@ -12,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -83,6 +84,20 @@ public class GlobalExceptionHandler {
                         .status(HttpStatus.BAD_REQUEST.value())
                         .message(message)
                         .build());
+    }
+
+    // Tham số path/query sai kiểu (UUID "abc", enum "ABC", số "abc", ngày sai) -> 400 thay vì 500.
+    // (Handler này từng có, bị mất khi gộp handler JSON ở commit 9dc34cb)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Response<Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        log.warn("Type mismatch: {}", ex.getMessage());
+        return build(ErrorCode.INVALID_KEY, "Tham số '" + ex.getName() + "' không đúng định dạng");
+    }
+
+    // Thiếu @RequestParam bắt buộc -> 400 thay vì 500
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Response<Object>> handleMissingParam(MissingServletRequestParameterException ex) {
+        return build(ErrorCode.INVALID_KEY, "Thiếu tham số bắt buộc '" + ex.getParameterName() + "'");
     }
 
     @ExceptionHandler(AccessDeniedException.class)

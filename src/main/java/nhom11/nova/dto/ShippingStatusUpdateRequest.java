@@ -1,5 +1,6 @@
 package nhom11.nova.dto;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -13,5 +14,7 @@ import nhom11.nova.enums.ShippingStatus;
 @AllArgsConstructor
 @Builder
 public class ShippingStatusUpdateRequest {
+
+    @NotNull(message = "Trạng thái giao hàng (status) không được để trống")
     private ShippingStatus status;
 }

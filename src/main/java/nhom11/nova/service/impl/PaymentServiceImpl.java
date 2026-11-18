@@ -6,6 +6,7 @@ import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.entity.Payment;
 import nhom11.nova.entity.Receipt;
+import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.enums.PaymentMethod;
 import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.repository.OrderRepository;
@@ -15,6 +16,7 @@ import nhom11.nova.dto.response.ReceiptResponse;
 import nhom11.nova.repository.PaymentRepository;
 import nhom11.nova.repository.ReceiptRepository;
 import nhom11.nova.service.PaymentService;
+import nhom11.nova.util.OrderIdValidator;
 import nhom11.nova.util.SecurityUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +40,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
 
         checkOwnership(order);
+        ensureOrderNotCancelled(order);
 
         if (paymentRepository.findByOrder_OrderId(order.getOrderId()).isPresent()) {
             throw new AppException(ErrorCode.PAYMENT_ALREADY_EXISTS);
@@ -60,9 +63,17 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentResponse processPayment(UUID paymentId) {
         Payment payment = getOwnedPayment(paymentId);
+        ensureOrderNotCancelled(payment.getOrder());
 
         if (payment.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
             throw new AppException(ErrorCode.PAYMENT_ALREADY_PROCESSED);
+        }
+
+        // COD không đi qua cổng thanh toán: tiền mặt do Manager xác nhận (confirm) khi giao hàng xong
+        if (payment.getPaymentMethod() == PaymentMethod.CASH) {
+            throw new AppException(ErrorCode.PAYMENT_METHOD_NOT_PROCESSABLE,
+                    "Thanh toán khi nhận hàng (COD) không xử lý qua cổng thanh toán, "
+                            + "quản lý sẽ xác nhận khi giao hàng thành công");
         }
 
         boolean success = payment.processPayment();
@@ -85,6 +96,14 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND));
 
+        ensureOrderNotCancelled(payment.getOrder());
+
+        // Xác nhận lại giao dịch đã thành công -> 409, không cập nhật lại ngày thanh toán / không tạo hóa đơn trùng
+        if (payment.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
+            throw new AppException(ErrorCode.PAYMENT_ALREADY_PROCESSED,
+                    "Giao dịch đã được xác nhận thành công trước đó");
+        }
+
         payment.confirmPayment();
         Payment saved = paymentRepository.save(payment);
 
@@ -97,6 +116,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public PaymentResponse getByOrderId(String orderId) {
+        OrderIdValidator.requireValid(orderId);
+
         Payment payment = paymentRepository.findByOrder_OrderId(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.PAYMENT_NOT_FOUND,
                         "Đơn hàng chưa có thông tin thanh toán"));
@@ -151,6 +172,13 @@ public class PaymentServiceImpl implements PaymentService {
         checkOwnership(payment.getOrder());
 
         return payment;
+    }
+
+    private void ensureOrderNotCancelled(Order order) {
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new AppException(ErrorCode.PAYMENT_ORDER_CANCELLED,
+                    "Đơn hàng " + order.getOrderId() + " đã bị hủy, không thể thanh toán");
+        }
     }
 
     private void checkOwnership(Order order) {

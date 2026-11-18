@@ -2,7 +2,9 @@ package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.entity.Order;
+import nhom11.nova.entity.OrderDetail;
 import nhom11.nova.enums.OrderStatus;
+import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.OrderRepository;
@@ -18,6 +20,7 @@ import nhom11.nova.service.StatisticsService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -36,17 +39,59 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final OrderDetailRepository orderDetailRepository;
     private final ProductRepository productRepository;
 
+    /**
+     * Đơn được tính doanh thu (dùng chung cho mọi API thống kê doanh thu/bán chạy):
+     * không bị hủy VÀ (đã giao hoặc đã thanh toán thành công).
+     * Phải khớp với điều kiện WHERE trong OrderDetailRepository.
+     */
+    static boolean isRevenueOrder(Order order) {
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return false;
+        }
+        return order.getStatus() == OrderStatus.DELIVERED
+                || (order.getPayment() != null && order.getPayment().getStatus() == PaymentStatus.PAYMENT_SUCCESS);
+    }
+
+    /**
+     * Tiền hàng của đơn = tổng thành tiền các dòng sản phẩm (KHÔNG gồm phí ship),
+     * để tổng doanh thu khớp với tổng theo danh mục / thương hiệu.
+     * Không gọi order.calculateTotal() vì hàm đó ghi đè totalAmount của đơn.
+     */
+    static BigDecimal goodsAmount(Order order) {
+        if (order.getOrderDetails() == null) {
+            return BigDecimal.ZERO;
+        }
+        return order.getOrderDetails().stream()
+                .map(StatisticsServiceImpl::lineAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal lineAmount(OrderDetail od) {
+        if (od.getSubtotal() != null) {
+            return od.getSubtotal();
+        }
+        if (od.getUnitPrice() == null || od.getQuantity() == null) {
+            return BigDecimal.ZERO;
+        }
+        return od.getUnitPrice().multiply(BigDecimal.valueOf(od.getQuantity()));
+    }
+
     @Override
+    @Transactional(readOnly = true)
     public List<RevenueStatisticsResponse> getRevenueStatistics(RevenuePeriod period, LocalDateTime from, LocalDateTime to) {
         RevenuePeriod effectivePeriod = period != null ? period : RevenuePeriod.MONTH;
-        LocalDateTime start = from != null ? from : LocalDateTime.now().minusYears(1);
+        // Không truyền from -> tính từ đầu (cùng phạm vi với thống kê theo danh mục/thương hiệu)
+        LocalDateTime start = from != null ? from : LocalDateTime.of(2000, 1, 1, 0, 0);
         LocalDateTime end = to != null ? to : LocalDateTime.now();
 
         if (start.isAfter(end)) {
             throw new AppException(ErrorCode.INVALID_DATE_RANGE);
         }
 
-        List<Order> orders = orderRepository.findByOrderDateBetweenAndStatusNot(start, end, OrderStatus.CANCELLED);
+        List<Order> orders = orderRepository.findByOrderDateBetweenAndStatusNot(start, end, OrderStatus.CANCELLED)
+                .stream()
+                .filter(StatisticsServiceImpl::isRevenueOrder)
+                .toList();
 
         DateTimeFormatter formatter = switch (effectivePeriod) {
             case DAY -> DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -61,7 +106,7 @@ public class StatisticsServiceImpl implements StatisticsService {
                 .map(entry -> RevenueStatisticsResponse.builder()
                         .period(entry.getKey())
                         .totalRevenue(entry.getValue().stream()
-                                .map(o -> o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO)
+                                .map(StatisticsServiceImpl::goodsAmount)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add))
                         .totalOrders(entry.getValue().size())
                         .build())
