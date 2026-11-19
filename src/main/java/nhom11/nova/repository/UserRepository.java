@@ -25,7 +25,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
                 WHERE
                     (
                         :keyword = ''
-                        OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))
                         OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
                         OR LOWER(u.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                     )

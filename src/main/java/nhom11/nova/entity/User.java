@@ -34,8 +34,6 @@ public class User implements UserDetails {
     @Column(unique = true, nullable = false)
     private String email;
 
-    private String username;
-
     private String phone;
 
     @Column(nullable = false)
@@ -45,6 +43,12 @@ public class User implements UserDetails {
     private String fullName;
 
     private String address;
+
+    @Column(length = 500)
+    private String avatar;
+
+    @Column(name = "public_id")
+    private String publicId;
 
     @Enumerated(EnumType.STRING)
     @Column(columnDefinition = "VARCHAR(20) DEFAULT 'ACTIVE'")
@@ -75,7 +79,7 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername() {
-        return username;
+        return fullName;
     }
 
     @Override
