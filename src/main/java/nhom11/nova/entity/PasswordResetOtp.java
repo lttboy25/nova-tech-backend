@@ -18,9 +18,11 @@ public class PasswordResetOtp {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false) private String email;
     @Column(name = "otp_hash", nullable = false)
     private String otpHash;
+
+    @Column(nullable = false, unique = true)
+    private String email;
 
     @Column(name = "expiry_time", nullable = false)
     private LocalDateTime expiryTime;
