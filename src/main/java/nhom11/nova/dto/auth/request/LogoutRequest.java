@@ -13,11 +13,11 @@ import nhom11.nova.util.PatternUtils;
 @Getter
 @Setter
 public class LogoutRequest {
-    @NotBlank
+    @NotBlank(message = "TOKEN_REQUIRED")
     @Pattern(regexp = PatternUtils.TOKEN_PATTERN, message = "TOKEN_REQUIRED")
     private String accessToken;
 
-    @NotBlank
+    @NotBlank(message = "TOKEN_REQUIRED")
     @Pattern(regexp = PatternUtils.TOKEN_PATTERN, message = "TOKEN_REQUIRED")
     private String refreshToken;
 }

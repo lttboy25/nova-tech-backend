@@ -8,10 +8,12 @@ import nhom11.nova.dto.user.UpdateUserStatusRequest;
 import nhom11.nova.dto.user.UserProfileResponse;
 import nhom11.nova.entity.User;
 import nhom11.nova.enums.UserRole;
+import nhom11.nova.enums.UserStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.service.CloudinaryService;
+import nhom11.nova.service.RefreshTokenService;
 import nhom11.nova.service.UserService;
 import nhom11.nova.util.CloudinaryUtil;
 import org.springframework.data.domain.Page;
@@ -35,14 +37,20 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final CloudinaryUtil cloudinaryUtil;
     private final CloudinaryService cloudinaryService;
+    private final RefreshTokenService refreshTokenService;
+    private static final String AVATAR_FOLDER = "avatars/";
 
     @Override
     public User getCurrentUser() {
         Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         String email = jwt.getSubject();
 
-        return userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AppException(ErrorCode.USER_INACTIVE);
+        }
+        return user;
     }
 
     @Override
@@ -54,7 +62,6 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserProfileResponse updateMyProfile(UpdateProfileRequest request) {
         User user = getCurrentUser();
-        log.warn("Ten nguoi dung truyen vao: {}", request.getFullName());
         if (request.getFullName() != null) {
             user.setFullName(request.getFullName());
         }
@@ -62,7 +69,10 @@ public class UserServiceImpl implements UserService {
         if (request.getAddress() != null) {
             user.setAddress(request.getAddress());
         }
-        if (request.getPhone() != null) {
+        if (request.getPhone() != null && !request.getPhone().equals(user.getPhone())) {
+            if (userRepository.existsUserByPhone(request.getPhone())) {
+                throw new AppException(ErrorCode.USER_EXISTED);
+            }
             user.setPhone(request.getPhone());
         }
         // Chỉ đổi ảnh khi FE có gửi avatar
@@ -70,25 +80,33 @@ public class UserServiceImpl implements UserService {
         boolean changeAvatar = request.getAvatar() != null && !request.getAvatar().isBlank();
 
         if (changeAvatar) {
-            if (request.getPublicId() == null || request.getPublicId().isBlank()) {
+            String publicId = request.getPublicId();
+            if (publicId == null || publicId.isBlank()) {
                 throw new AppException(ErrorCode.PUBLIC_ID_REQUIRED);
+            }
+            // publicId phải nằm trong thư mục avatar và khớp với đường dẫn ảnh
+            if (!publicId.startsWith(AVATAR_FOLDER) || !request.getAvatar().contains(publicId)) {
+                throw new AppException(ErrorCode.INVALID_IMAGE_URL);
             }
             oldPublicId = user.getPublicId();
             user.setAvatar(cloudinaryUtil.addPrefix(request.getAvatar()));
-            user.setPublicId(request.getPublicId());
+            user.setPublicId(publicId);
         }
 
         userRepository.save(user);
 
-        // Xóa ảnh cũ sau khi đã lưu ảnh mới
         if (changeAvatar && oldPublicId != null && !oldPublicId.isBlank()
                 && !oldPublicId.equals(request.getPublicId())) {
-            cloudinaryService.delete(oldPublicId);
+            try {
+                cloudinaryService.delete(oldPublicId);
+            } catch (Exception e) {
+                log.warn("Không xóa được ảnh cũ {}", oldPublicId, e);
+            }
         }
-
         return toResponse(user);
     }
 
+    @Transactional
     @Override
     public void changePassword(ChangePasswordRequest request) {
         User user = getCurrentUser();
@@ -99,8 +117,10 @@ public class UserServiceImpl implements UserService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+        refreshTokenService.revokeAllByUser(user.getId());
     }
 
+    @Transactional
     @Override
     public UserProfileResponse updateUserStatus(UpdateUserStatusRequest request) {
         User user = userRepository.findById(request.getId())
@@ -109,6 +129,10 @@ public class UserServiceImpl implements UserService {
         User current = getCurrentUser();
         if(user.getId().equals(current.getId())) {
             throw new AppException(ErrorCode.CANNOT_UPDATE_SELF_STATUS);
+        }
+
+        if (request.getStatus() == UserStatus.INACTIVE) {
+            refreshTokenService.revokeAllByUser(user.getId());
         }
 
         user.setStatus(request.getStatus());
@@ -126,6 +150,10 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Page<UserProfileResponse> getUsers(String keyword, UserRole role, int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new AppException(ErrorCode.INVALID_PAGE_SIZE);
+        }
+
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
         return userRepository
