@@ -38,19 +38,19 @@ public class AuthenticationController {
     }
 
     @PostMapping("/login")
-    public Response<LoginResponse> login(@RequestBody LoginRequest loginRequest) throws ParseException {
+    public Response<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) throws ParseException {
         LoginResponse result = authenticationService.login(loginRequest);
         return Response.success("Đăng nhập thành công", result);
     }
 
     @PostMapping("/refresh")
-    public Response<LoginResponse> refresh(@RequestBody RefreshTokenRequest request) throws ParseException {
+    public Response<LoginResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) throws ParseException {
         LoginResponse loginResponse = authenticationService.refresh(request);
         return Response.success("Làm mới token thành công", loginResponse);
     }
 
     @PostMapping("/logout")
-    public Response<Void> logout(@RequestBody LogoutRequest request) throws ParseException {
+    public Response<Void> logout(@Valid @RequestBody LogoutRequest request) throws ParseException {
         authenticationService.logout(request);
         return Response.success("Logout successful", null);
     }

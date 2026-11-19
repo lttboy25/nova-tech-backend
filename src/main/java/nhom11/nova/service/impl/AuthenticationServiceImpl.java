@@ -87,7 +87,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 // Ghi đè bản ghi cũ (nếu có) thay vì delete + insert, tránh vướng unique(email)
                 pending.setEmail(req.getEmail());
                 pending.setPhone(req.getPhone());
-                pending.setFullName(req.getFullname());
+                pending.setFullName(req.getFullName());
                 pending.setAddress(req.getAddress() == null ? "" : req.getAddress());
                 pending.setPasswordHash(passwordEncoder.encode(req.getPassword()));
                 pending.setRole(role);
@@ -135,6 +135,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         .role(rec.getRole())
                         .createdAt(LocalDateTime.now())
                         .status(UserStatus.ACTIVE)
+                        .avatar(null)
                         .build();
 
                 Cart cart = Cart.builder().user(user).build();
@@ -158,6 +159,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         @Override
         public LoginResponse login(LoginRequest loginRequest) throws ParseException {
                 Authentication authentication;
+                if(loginRequest.getEmail() == null) throw new AppException(ErrorCode.EMAIL_REQUIRED);
+                if(loginRequest.getPassword() == null) throw new AppException(ErrorCode.PASSWORD_REQUIRED);
                 try {
                         authentication = authenticationManager.authenticate(
                                 new UsernamePasswordAuthenticationToken(
@@ -241,11 +244,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 // Cố ý không throw khi email không tồn tại để tránh lộ thông tin (user enumeration)
                 if (userRepository.findByEmail(email).isEmpty()) return;
 
+                User user = userRepository.findByEmail(email)
+                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+                if(user.getStatus().equals(UserStatus.INACTIVE)) throw new AppException(ErrorCode.USER_INACTIVE);
+
                 var old = otpRepository.findByEmail(email);
                 if (old.isPresent() && old.get().getCreatedAt()
                         .plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
                         return; // chống spam gửi mail
                 }
+
                 otpRepository.deleteByEmail(email);
 
                 String otp = String.format("%06d", RANDOM.nextInt(1_000_000));
@@ -281,7 +290,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 }
 
                 User user = userRepository.findByEmail(email)
-                        .orElseThrow(() -> new AppException(ErrorCode.OTP_INVALID));
+                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+                if(user.getStatus().equals(UserStatus.INACTIVE)) throw new AppException(ErrorCode.USER_INACTIVE);
                 String newPassword = generatePassword(10);
                 user.setPassword(passwordEncoder.encode(newPassword));
                 userRepository.save(user);

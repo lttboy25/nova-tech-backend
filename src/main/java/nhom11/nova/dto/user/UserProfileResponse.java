@@ -17,11 +17,11 @@ import java.util.UUID;
 public class UserProfileResponse {
     private UUID id;
     private String email;
-    private String username;
     private String phone;
     private String fullName;
     private String address;
     private UserRole role;
     private UserStatus status;
+    private String avatar;
     private LocalDateTime createAt;
 }

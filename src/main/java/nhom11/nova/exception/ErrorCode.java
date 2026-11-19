@@ -12,17 +12,20 @@ public enum ErrorCode {
     REFRESH_TOKEN_REVOKED(1004, "Refresh token has been revoked", HttpStatus.UNAUTHORIZED),
     INVALID_CREDENTIALS(1005, "Email or password is incorrect", HttpStatus.UNAUTHORIZED),
     OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.UNAUTHORIZED),
+    TOKEN_REQUIRED(1006, "Token is required", HttpStatus.BAD_REQUEST),
 
    // User (11xx)
     USER_EXISTED(1101, "Your infomation (Email or Phone number) already exists", HttpStatus.CONFLICT),
     USER_NOT_EXISTED(1102, "User not existed", HttpStatus.NOT_FOUND),
     INVALID_PASSWORD(1103, "Password is incorrect", HttpStatus.BAD_REQUEST),
     USER_INACTIVE(1104, "Account has been deactivated", HttpStatus.FORBIDDEN),
+    CANNOT_UPDATE_SELF_STATUS(1105,"You cannot change your own account status", HttpStatus.FORBIDDEN),
 
     // OTP / Email (12xx)
     OTP_INVALID(1201, "OTP is invalid or expired", HttpStatus.BAD_REQUEST),
     OTP_INCORRECT(1202, "OTP is incorrect", HttpStatus.BAD_REQUEST),
     EMAIL_SEND_FAILED(1203, "Failed to send email", HttpStatus.INTERNAL_SERVER_ERROR),
+    OTP_BLANK(1204, "Missing otp value", HttpStatus.BAD_REQUEST),
 
     // Category (13xx)
     CATEGORY_NOT_FOUND(1301, "Category not found", HttpStatus.NOT_FOUND),
@@ -95,6 +98,9 @@ public enum ErrorCode {
     PASSWORD_INVALID_LENGTH(1932, "Password must be between 8 and 64 characters", HttpStatus.BAD_REQUEST),
     OTP_TOO_LONG(1933, "OTP must not exceed 6 characters", HttpStatus.BAD_REQUEST),
     EMAIL_MUST_BE_GMAIL(1934, "Email must end with @gmail.com", HttpStatus.BAD_REQUEST),
+    INVALID_IMAGE_URL(1935, "Invalid image url", HttpStatus.NOT_FOUND),
+    PUBLIC_ID_REQUIRED(1936, "Public id is required", HttpStatus.BAD_REQUEST),
+    PHONE_INVALID(1937, "Phone number is invalid", HttpStatus.BAD_REQUEST),
 
 
 

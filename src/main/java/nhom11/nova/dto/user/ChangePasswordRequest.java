@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import nhom11.nova.util.PatternUtils;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -14,6 +15,12 @@ import lombok.NoArgsConstructor;
 @Data
 
 public class ChangePasswordRequest {
+    @NotBlank(message = "PASSWORD_REQUIRED")
+    @Size(min = 8, max = 64, message = "PASSWORD_INVALID_LENGTH")
+    @Pattern(
+            regexp = PatternUtils.PASSWORD_PATTERN,
+            message = "PASSWORD_WEAK"
+    )
     private String oldPassword;
 
     @NotBlank(message = "PASSWORD_REQUIRED")
