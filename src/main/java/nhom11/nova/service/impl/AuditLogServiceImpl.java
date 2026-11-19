@@ -28,6 +28,9 @@ public class AuditLogServiceImpl implements AuditLogService {
     public Page<AuditLogResponse> getLogs(
             UUID userId, AuditAction action, LocalDateTime from, LocalDateTime to,
             int page, int size) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new AppException(ErrorCode.INVALID_DATE_RANGE);
+        }
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
 
         return auditLogRepository

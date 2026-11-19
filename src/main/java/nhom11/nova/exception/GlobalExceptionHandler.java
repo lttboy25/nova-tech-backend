@@ -136,4 +136,16 @@ public class GlobalExceptionHandler {
                         .message(message)
                         .build());
     }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Response<Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return build(ErrorCode.INVALID_KEY, "Giá trị của tham số '" + ex.getName() + "' không hợp lệ");
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<Response<Object>> handleNotFound(
+            org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Response.builder().status(404).message("Không tìm thấy đường dẫn").build());
+    }
 }

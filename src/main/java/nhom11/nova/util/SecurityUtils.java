@@ -14,20 +14,6 @@ public final class SecurityUtils {
     private SecurityUtils() {
     }
 
-//    public static UUID getCurrentUserId() {
-//        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-//        if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
-//            throw new RuntimeException("Không xác định được người dùng hiện tại");
-//        }
-//
-//        String userId = jwt.getClaimAsString("userId");
-//        if (userId == null) {
-//            throw new RuntimeException("Token không hợp lệ: thiếu userId");
-//        }
-//
-//        return UUID.fromString(userId);
-//    }
-
     public static UUID getCurrentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
@@ -36,9 +22,6 @@ public final class SecurityUtils {
 
         // Ưu tiên đọc 'userId', nếu null sẽ rơi về đọc 'sub' (Subject)
         String userIdStr = jwt.getClaimAsString("userId");
-        if (userIdStr == null || userIdStr.isBlank()) {
-            userIdStr = jwt.getSubject();
-        }
 
         if (userIdStr == null || userIdStr.isBlank()) {
             throw new RuntimeException("Token không hợp lệ: thiếu userId hoặc sub claim");

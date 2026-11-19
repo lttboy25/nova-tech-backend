@@ -29,7 +29,7 @@ public class UserController {
     }
 
     @PutMapping("/update")
-    public Response<UserProfileResponse> updateMyProfile(@RequestBody UpdateProfileRequest request) {
+    public Response<UserProfileResponse> updateMyProfile(@Valid @RequestBody UpdateProfileRequest request) {
         return Response.success("Cập nhật thông tin cá nhân thành công",
                 userService.updateMyProfile(request));
     }
@@ -41,16 +41,16 @@ public class UserController {
     }
 
     @PreAuthorize("hasRole('MANAGER')")
-    @PutMapping("/inactive-user")
-    public Response<UserProfileResponse> inactiveUser(@RequestBody UUID id) {
+    @PutMapping("/{id}/inactive-user")
+    public Response<UserProfileResponse> inactiveUser(@PathVariable UUID id) {
         UserProfileResponse result = userService.updateUserStatus(
                 UpdateUserStatusRequest.builder().id(id).status(UserStatus.INACTIVE).build());
         return Response.success("Vô hiệu hóa tài khoản thành công", result);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
-    @PutMapping("/active-user")
-    public Response<UserProfileResponse> activeUser(@RequestBody UUID id) {
+    @PutMapping("/{id}/active-user")
+    public Response<UserProfileResponse> activeUser(@PathVariable UUID id) {
         UserProfileResponse result = userService.updateUserStatus(
                 UpdateUserStatusRequest.builder().id(id).status(UserStatus.ACTIVE).build());
         return Response.success("Kích hoạt tài khoản thành công", result);

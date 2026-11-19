@@ -15,6 +15,7 @@ public class VerifyOtpRequest {
     @Size(max = 255, message = "EMAIL_TOO_LONG")
     private String email;
 
-    @Size(max = 6, min = 6,message = "EMAIL_TOO_LONG")
+    @NotBlank(message = "OTP_BLANK")
+    @Pattern(regexp = "^\\d{6}$", message = "OTP_INVALID")
     private String otp;
 }

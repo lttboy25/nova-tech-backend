@@ -7,6 +7,7 @@ import nhom11.nova.enums.AuditAction;
 import nhom11.nova.service.impl.AuditLogServiceImpl;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/audit-logs")
 @RequiredArgsConstructor
+@PreAuthorize("hasRole('MANAGER')")
 public class AuditLogController {
 
     private final AuditLogServiceImpl auditLogService;
