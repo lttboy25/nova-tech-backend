@@ -6,6 +6,7 @@ import nhom11.nova.exception.JwtAuthenticationEntryPoint;
 import nhom11.nova.service.impl.UserDetailServiceCustomizeImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -30,7 +31,7 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final String[] PUBLIC_ENDPOINTS = {
+    private final String[] PUBLIC_ANY_METHOD = {
             "/auth/login",
             "/auth/logout",
             "/auth/refresh",
@@ -38,21 +39,15 @@ public class SecurityConfig {
             "/auth/register/verify",
             "/auth/forgot-password",
             "/auth/verify-otp",
-
-            "/categories/{id}/products",
-            "/categories/{id}",
-            "/categories",
-            "/categories/**",
-
-            "/brands",
-            "/brands/**",
-            "/brands/{id}",
-            "/brands/{id}/products",
-
-            "/products/**", "/search/**",
+            "/search/**",
             "/ai/consult",
             "/ai/related-products/**",
     };
+
+    private final String[] PUBLIC_GET = {
+            "/categories", "/categories/**", "/brands", "/brands/**", "/products/**"
+    };
+
     private final UserDetailServiceCustomizeImpl userDetailsService;
     private final JwtDecoderConfig jwtDecoderConfig;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
@@ -64,7 +59,8 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests((authorize) -> authorize
-                        .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(PUBLIC_ANY_METHOD).permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer((oauth2) -> oauth2
                         .jwt(jwtConfigurer -> jwtConfigurer

@@ -11,7 +11,7 @@ public enum ErrorCode {
     INVALID_TOKEN(1003, "Token is invalid or expired", HttpStatus.UNAUTHORIZED),
     REFRESH_TOKEN_REVOKED(1004, "Refresh token has been revoked", HttpStatus.UNAUTHORIZED),
     INVALID_CREDENTIALS(1005, "Email or password is incorrect", HttpStatus.UNAUTHORIZED),
-    OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.UNAUTHORIZED),
+    OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.TOO_MANY_REQUESTS),
     TOKEN_REQUIRED(1006, "Token is required", HttpStatus.BAD_REQUEST),
 
    // User (11xx)
@@ -75,7 +75,7 @@ public enum ErrorCode {
     // Validation (19xx)
     INVALID_KEY(1900, "Invalid input data", HttpStatus.BAD_REQUEST),
     INVALID_SORT_FIELD(1901, "Invalid sort field", HttpStatus.BAD_REQUEST),
-    INVALID_PAGE_SIZE(1902, "Page size must be at least 1", HttpStatus.BAD_REQUEST),
+    INVALID_PAGE_SIZE(1902, "Page must be >= 0 and size between 1 and 100", HttpStatus.BAD_REQUEST),
     INVALID_DATE_RANGE(1903, "Start date must not be after end date", HttpStatus.BAD_REQUEST),
     INVALID_TEMP(1904, "Invalid price range", HttpStatus.BAD_REQUEST),
     REASON_REQUIRED(1905, "Reason is required", HttpStatus.BAD_REQUEST),
@@ -88,7 +88,7 @@ public enum ErrorCode {
     PHONE_REQUIRED(1912, "Phone is required", HttpStatus.BAD_REQUEST),
     PASSWORD_REQUIRED(1914, "Password is required", HttpStatus.BAD_REQUEST),
     PASSWORD_TOO_SHORT(1915, "Password must be at least 6 characters", HttpStatus.BAD_REQUEST),
-    PASSWORD_WEAK(1916, "Password must contain at least one letter and one special character", HttpStatus.BAD_REQUEST),
+    PASSWORD_WEAK(1916, "Password must contain uppercase, lowercase, digit and special character", HttpStatus.BAD_REQUEST),
     ROLE_REQUIRED(1917, "Role is required", HttpStatus.BAD_REQUEST),
     IMAGE_URL_INVALID(1925, "Image URL must start with http:// or https://", HttpStatus.BAD_REQUEST),
     FULLNAME_REQUIRED(1928, "Full name is required", HttpStatus.BAD_REQUEST),
@@ -98,7 +98,7 @@ public enum ErrorCode {
     PASSWORD_INVALID_LENGTH(1932, "Password must be between 8 and 64 characters", HttpStatus.BAD_REQUEST),
     OTP_TOO_LONG(1933, "OTP must not exceed 6 characters", HttpStatus.BAD_REQUEST),
     EMAIL_MUST_BE_GMAIL(1934, "Email must end with @gmail.com", HttpStatus.BAD_REQUEST),
-    INVALID_IMAGE_URL(1935, "Invalid image url", HttpStatus.NOT_FOUND),
+    INVALID_IMAGE_URL(1935, "Invalid image url", HttpStatus.BAD_REQUEST),
     PUBLIC_ID_REQUIRED(1936, "Public id is required", HttpStatus.BAD_REQUEST),
     PHONE_INVALID(1937, "Phone number is invalid", HttpStatus.BAD_REQUEST),
 

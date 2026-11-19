@@ -1,5 +1,6 @@
 package nhom11.nova.service.impl;
 
+import com.nimbusds.jose.JOSEException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.request.*;
@@ -66,8 +67,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 requestRegister(request, UserRole.MANAGER);
         }
 
-        @Transactional
-        protected void requestRegister(RegisterRequest req, UserRole role) {
+        private void requestRegister(RegisterRequest req, UserRole role) {
                 if (userRepository.existsUserByEmail(req.getEmail())
                         || userRepository.existsUserByPhone(req.getPhone())) {
                         throw new AppException(ErrorCode.USER_EXISTED);
@@ -202,11 +202,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         @Override
         public LoginResponse refresh(RefreshTokenRequest request) throws ParseException {
                 String refreshToken = request.getRefreshToken();
-                if (jwtBlacklistService.isRevoked(refreshToken)) {
+                try {
+                        if (!jwtServiceImpl.verifyToken(refreshToken)
+                                || !"refresh".equals(jwtServiceImpl.extractType(refreshToken))) {
+                                throw new AppException(ErrorCode.INVALID_TOKEN);
+                        }
+                } catch (ParseException | JOSEException e) {
                         throw new AppException(ErrorCode.INVALID_TOKEN);
                 }
-
-                if (!refreshTokenServiceImpl.isTokenValid(refreshToken)) {
+                if (jwtBlacklistService.isRevoked(refreshToken)
+                        || !refreshTokenServiceImpl.isTokenValid(refreshToken)) {
                         throw new AppException(ErrorCode.INVALID_TOKEN);
                 }
 
@@ -227,12 +232,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
 
         @Override
-        public void logout(LogoutRequest request) throws ParseException {
-                if (request.getAccessToken() != null) {
-                        jwtBlacklistService.revoke(request.getAccessToken());
-                }
-                if (request.getRefreshToken() != null) {
-                        jwtBlacklistService.revoke(request.getRefreshToken());
+        public void logout(LogoutRequest request) {
+                revokeQuietly(request.getAccessToken(), false);
+                revokeQuietly(request.getRefreshToken(), true);
+        }
+
+        private void revokeQuietly(String token, boolean isRefresh) {
+                try {
+                        if (!jwtServiceImpl.verifyToken(token)) return;   // token giả hoặc hết hạn thì bỏ qua
+                        jwtBlacklistService.revoke(token);
+                        if (isRefresh) refreshTokenServiceImpl.revokeToken(token);
+                } catch (ParseException | JOSEException ignored) {
                 }
         }
 
@@ -241,29 +251,24 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         @Transactional
         public void forgotPassword(ForgotPasswordRequest request) {
                 String email = request.getEmail();
-                // Cố ý không throw khi email không tồn tại để tránh lộ thông tin (user enumeration)
-                if (userRepository.findByEmail(email).isEmpty()) return;
 
-                User user = userRepository.findByEmail(email)
-                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+                User user = userRepository.findByEmail(email).orElse(null);
+                if (user == null || user.getStatus() != UserStatus.ACTIVE) return;   // không lộ thông tin
 
-                if(user.getStatus().equals(UserStatus.INACTIVE)) throw new AppException(ErrorCode.USER_INACTIVE);
-
-                var old = otpRepository.findByEmail(email);
-                if (old.isPresent() && old.get().getCreatedAt()
-                        .plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
-                        return; // chống spam gửi mail
+                PasswordResetOtp rec = otpRepository.findByEmail(email).orElse(null);
+                LocalDateTime now = LocalDateTime.now();
+                if (rec != null && rec.getCreatedAt().plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(now)) {
+                        return; // chống spam
                 }
-
-                otpRepository.deleteByEmail(email);
+                if (rec == null) rec = new PasswordResetOtp();
 
                 String otp = String.format("%06d", RANDOM.nextInt(1_000_000));
-                otpRepository.save(PasswordResetOtp.builder()
-                        .email(email)
-                        .otpHash(passwordEncoder.encode(otp))
-                        .createdAt(LocalDateTime.now())
-                        .expiryTime(LocalDateTime.now().plusMinutes(OTP_TTL_MINUTES))
-                        .build());
+                rec.setEmail(email);
+                rec.setOtpHash(passwordEncoder.encode(otp));
+                rec.setCreatedAt(now);
+                rec.setExpiryTime(now.plusMinutes(OTP_TTL_MINUTES));
+                rec.setAttempts(0);
+                otpRepository.save(rec);
 
                 emailService.send(email, "Mã OTP đặt lại mật khẩu Nova Tech",
                         "Mã OTP của bạn là: " + otp + "\nMã có hiệu lực " + OTP_TTL_MINUTES
@@ -296,6 +301,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 String newPassword = generatePassword(10);
                 user.setPassword(passwordEncoder.encode(newPassword));
                 userRepository.save(user);
+                refreshTokenServiceImpl.revokeAllByUser(user.getId());
                 otpRepository.delete(rec);
 
                 emailService.send(email, "Mật khẩu mới của bạn - Nova Tech",

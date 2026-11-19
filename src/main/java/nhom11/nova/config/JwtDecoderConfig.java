@@ -52,6 +52,10 @@ public class JwtDecoderConfig implements JwtDecoder {
         } catch (ParseException | JOSEException ex) {
             throw new JwtException("Invalid token", ex);
         }
-        return jwtDecoder.decode(token);
+        Jwt jwt = jwtDecoder.decode(token);
+        if (!"access".equals(jwt.getClaimAsString("typ"))) {
+            throw new JwtException("Not an access token");
+        }
+        return jwt;
     }
 }

@@ -31,7 +31,8 @@ public class JwtServiceImpl implements JwtService {
         JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
                 .subject(user.getEmail())
                 .claim("role", user.getRole().toString())
-                .claim("userId", user.getId())
+                .claim("typ", "access")
+                .claim("userId", user.getId().toString())
                 .issuer("nova-tech")
                 .issueTime(issueTime)
                 .expirationTime(expirationTime)
@@ -43,7 +44,6 @@ public class JwtServiceImpl implements JwtService {
         JWSObject jwsObject = new JWSObject(jwsHeader, payload);
 
         try {
-            System.out.println("Secret: " + secretKey);
             jwsObject.sign(new MACSigner(secretKey));
         } catch (JOSEException e) {
             throw new RuntimeException(e);
@@ -64,6 +64,8 @@ public class JwtServiceImpl implements JwtService {
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().toString())
+                .claim("typ", "refresh")
+                .issuer("nova-tech")
                 .issueTime(issueTime)
                 .expirationTime(expirationTime)
                 .jwtID(jti)
@@ -96,16 +98,19 @@ public class JwtServiceImpl implements JwtService {
     public boolean verifyToken(String token) throws ParseException, JOSEException {
         SignedJWT signedJWT = SignedJWT.parse(token);
 
-        Date expirationTime = signedJWT.getJWTClaimsSet().getExpirationTime();
-
-        if (expirationTime.before(new Date())) {
+        Date exp = signedJWT.getJWTClaimsSet().getExpirationTime();
+        if (exp == null || exp.before(new Date()))
             return false;
-        }
 
         return signedJWT.verify(new MACVerifier(secretKey));
+
     }
 
     public Date extractExpiration(String token) throws ParseException {
         return SignedJWT.parse(token).getJWTClaimsSet().getExpirationTime();
+    }
+
+    public String extractType(String token) throws ParseException {
+        return SignedJWT.parse(token).getJWTClaimsSet().getStringClaim("typ");
     }
 }

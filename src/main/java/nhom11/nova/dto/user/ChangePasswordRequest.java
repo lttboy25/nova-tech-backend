@@ -17,16 +17,12 @@ import nhom11.nova.util.PatternUtils;
 public class ChangePasswordRequest {
     @NotBlank(message = "PASSWORD_REQUIRED")
     @Size(min = 8, max = 64, message = "PASSWORD_INVALID_LENGTH")
-    @Pattern(
-            regexp = PatternUtils.PASSWORD_PATTERN,
-            message = "PASSWORD_WEAK"
-    )
     private String oldPassword;
 
     @NotBlank(message = "PASSWORD_REQUIRED")
     @Size(min = 8, max = 64, message = "PASSWORD_INVALID_LENGTH")
     @Pattern(
-            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s])\\S+$",
+            regexp = PatternUtils.PASSWORD_PATTERN,
             message = "PASSWORD_WEAK"
     )
     private String newPassword;
