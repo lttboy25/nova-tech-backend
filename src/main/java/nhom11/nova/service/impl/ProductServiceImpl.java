@@ -20,6 +20,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -164,8 +166,14 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional(readOnly = true)
     public ProductDetailResponse getProductDetail(UUID productId) {
+        // 1. Lấy sản phẩm trước
         Product product = productRepository.findWithDetailsByProductId(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
+
+        // 2. Sản phẩm đã xóa (INACTIVE) chỉ MANAGER mới xem được, người khác coi như không tồn tại
+        if (product.getStatus() == ProductStatus.INACTIVE && !isCurrentUserManager()) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
+        }
 
         return ProductDetailResponse.builder()
                 .productId(product.getProductId())
@@ -195,6 +203,14 @@ public class ProductServiceImpl implements ProductService {
                 .build();
     }
 
+    private boolean isCurrentUserManager() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null
+                && auth.isAuthenticated()
+                && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Page<ProductSummaryResponse> getProducts(
@@ -220,7 +236,7 @@ public class ProductServiceImpl implements ProductService {
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
 
         String safeKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
-        boolean effectiveIncludeDeleted = includeDeleted || status == ProductStatus.INACTIVE;
+        boolean effectiveIncludeDeleted = isCurrentUserManager() && (includeDeleted || status == ProductStatus.INACTIVE);
 
         Page<Product> products = productRepository.searchProducts(
                 safeKeyword, categoryId, brandId, minPrice, maxPrice, status, outOfStock,
