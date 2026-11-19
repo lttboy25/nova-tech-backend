@@ -28,6 +28,7 @@ public class ProductImageController {
     private final ProductImageServiceImpl productImageServiceImpl;
 
     // 1. Tải ảnh lên (nhiều ảnh, phần "images")
+    @PreAuthorize("hasRole('MANAGER')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Response<List<ProductImageResponse>> addImages(
             @PathVariable("productId") UUID productId,
