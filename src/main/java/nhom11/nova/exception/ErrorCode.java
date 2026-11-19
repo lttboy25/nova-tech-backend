@@ -49,6 +49,7 @@ public enum ErrorCode {
     INVALID_IMAGE_FILE(1508, "Only JPEG, PNG, WEBP images are accepted", HttpStatus.BAD_REQUEST),
     IMAGE_TOO_LARGE(1509, "Image exceeds the 5MB limit", HttpStatus.PAYLOAD_TOO_LARGE),
     IMAGE_UPLOAD_FAILED(1510, "Image upload failed", HttpStatus.INTERNAL_SERVER_ERROR),
+    PRODUCT_NOT_DELETED(1511, "Product is not deleted, nothing to restore", HttpStatus.CONFLICT),
 
     // Cart (16xx)
     CART_NOT_FOUND(1604, "Cart not found", HttpStatus.NOT_FOUND),

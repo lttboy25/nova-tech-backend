@@ -49,6 +49,7 @@ public class ProductController {
     }
 
     // 4. Kích hoạt lại
+    @PreAuthorize("hasRole('MANAGER')")
     @PatchMapping("/{productId}/restore")
     public Response<Void> restoreProduct(@PathVariable("productId") UUID id) {
         productService.restoreProduct(id);
@@ -56,6 +57,7 @@ public class ProductController {
     }
 
     // 5. Cập nhật tồn kho
+    @PreAuthorize("hasRole('MANAGER')")
     @PatchMapping("/{productId}/stock")
     public Response<Void> adjustStock(
             @PathVariable("productId") UUID productId,

@@ -125,12 +125,14 @@ public class ProductServiceImpl implements ProductService {
     public void restoreProduct(UUID productId) {
         Product product = findProduct(productId);
 
-        // Bản cũ kiểm tra ngược (!= INACTIVE). Đúng ra chỉ kích hoạt khi đang INACTIVE.
-        if (product.getStatus() == ProductStatus.INACTIVE) {
-            product.activate();
-            syncStockStatus(product);
-            productRepository.save(product);
+        if (product.getStatus() != ProductStatus.INACTIVE) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_DELETED,
+                    "Sản phẩm chưa bị xóa, không cần khôi phục");
         }
+
+        product.activate();
+        syncStockStatus(product);
+        productRepository.save(product);
     }
 
     @Override
@@ -262,7 +264,6 @@ public class ProductServiceImpl implements ProductService {
                 p.getCreatedAt());
     }
 
-    // Chỉ đổi ACTIVE <-> OUT_OF_STOCK. Sản phẩm INACTIVE (đã xóa mềm) thì giữ nguyên.
     private void syncStockStatus(Product product) {
         if (product.getStatus() == ProductStatus.INACTIVE) return;
         product.setStatus(product.getStock() == 0 ? ProductStatus.OUT_OF_STOCK : ProductStatus.ACTIVE);
