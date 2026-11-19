@@ -123,6 +123,12 @@ public class GlobalExceptionHandler {
         return build(ErrorCode.UNCATEGORIZED_EXCEPTION, ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage());
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Response<Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String message = "Tham số '" + ex.getName() + "' không đúng định dạng";
+        return build(ErrorCode.INVALID_KEY, message);
+    }
+
     private ResponseEntity<Response<Object>> build(ErrorCode errorCode, String message) {
         return ResponseEntity.status(errorCode.getStatusCode())
                 .body(Response.builder()
