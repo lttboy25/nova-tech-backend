@@ -15,6 +15,7 @@ import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.service.BrandService;
 import nhom11.nova.service.ProductService;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -32,6 +33,7 @@ public class BrandController {
     private final Validator validator;
 
     // 1. Thêm thương hiệu
+    @PreAuthorize("hasRole('MANAGER')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Response<BrandResponse> createBrand(
             @RequestPart("brand") String brandJson,
@@ -43,6 +45,7 @@ public class BrandController {
     }
 
     // 2. Sửa thương hiệu
+    @PreAuthorize("hasRole('MANAGER')")
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Response<BrandResponse> updateBrand(
             @PathVariable("id") UUID id,
@@ -55,12 +58,14 @@ public class BrandController {
     }
 
     // 3. Kích hoạt
+    @PreAuthorize("hasRole('MANAGER')")
     @PatchMapping("/{id}/activate")
     public Response<BrandResponse> activateBrand(@PathVariable("id") UUID id) {
         return Response.success("Kích hoạt thương hiệu thành công", brandService.activateBrand(id));
     }
 
     // 4. Vô hiệu hóa
+    @PreAuthorize("hasRole('MANAGER')")
     @PatchMapping("/{id}/deactivate")
     public Response<BrandResponse> deactivateBrand(@PathVariable("id") UUID id) {
         return Response.success("Vô hiệu hóa thương hiệu thành công", brandService.deactivateBrand(id));
@@ -81,6 +86,7 @@ public class BrandController {
     }
 
     // 5. Xóa
+    @PreAuthorize("hasRole('MANAGER')")
     @DeleteMapping("/{id}")
     public Response<Void> deleteBrand(@PathVariable("id") UUID id) {
         brandService.deleteBrand(id);
