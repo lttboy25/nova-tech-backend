@@ -7,6 +7,7 @@ import nhom11.nova.dto.order.OrderUpdateStatusBatchRequestDTO;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.service.OrderService;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.order.OrderResponseDTO;
 import nhom11.nova.dto.order.OrderSummaryResponseDTO;
@@ -49,14 +50,17 @@ public class OrderController {
 
     @GetMapping
     public Response<Page<OrderSummaryResponseDTO>> getAllOrder(
-            Principal principal, @ModelAttribute OrderGetAllRequestDTO requestDTO, Pageable pageable){
+            Principal principal, @ModelAttribute OrderGetAllRequestDTO requestDTO,
+            @PageableDefault(size = 10) Pageable pageable){
         String email = principal.getName();
         return Response.success("Lấy danh sách đơn hàng thành công", orderService.getAllOrder(email, pageable, requestDTO));
     }
 
     @GetMapping("/admin")
     @PreAuthorize("hasRole('MANAGER')")
-    public Response<Page<OrderSummaryResponseDTO>> getAllOrderByManager(@ModelAttribute OrderGetAllRequestDTO requestDTO, Pageable pageable){
+    public Response<Page<OrderSummaryResponseDTO>> getAllOrderByManager(
+            @ModelAttribute OrderGetAllRequestDTO requestDTO,
+            @PageableDefault(size = 10) Pageable pageable){
         return Response.success("Lấy danh sách đơn hàng quản lý thành công", orderService.getAllOrderByManager(pageable, requestDTO));
     }
 
@@ -73,7 +77,8 @@ public class OrderController {
     }
 
     @GetMapping("/history")
-    public Response<Page<OrderSummaryResponseDTO>> getOrderHistory(Principal principal, Pageable pageable){
+    public Response<Page<OrderSummaryResponseDTO>> getOrderHistory(
+            Principal principal, @PageableDefault(size = 10) Pageable pageable){
         String email = principal.getName();
         return Response.success("Lấy lịch sử mua hàng thành công", orderService.getOrderHistory(email, pageable));
     }
