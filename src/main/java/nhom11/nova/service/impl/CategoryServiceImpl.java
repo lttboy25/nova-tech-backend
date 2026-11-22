@@ -8,16 +8,21 @@ import nhom11.nova.dto.category.CategoryUpdateStatus;
 import nhom11.nova.dto.category.ProductInCategoryResponse;
 import nhom11.nova.entity.Category;
 import nhom11.nova.entity.Product;
+import nhom11.nova.enums.CategoryStatus;
 import nhom11.nova.enums.ProductStatus;
+import nhom11.nova.enums.UserRole;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.CategoryRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.CategoryService;
+import nhom11.nova.service.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -30,17 +35,19 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final UserService userService;
 
     @Override
     public CategoryResponse createCategory(CategoryCreateRequest request) {
-        if (categoryRepository.existsByCategoryName(request.getCategoryName())) {
+        String name = request.getCategoryName().trim();
+        if (categoryRepository.existsByCategoryNameIgnoreCase(name)) {
             throw new AppException(ErrorCode.CATEGORY_ALREADY_EXISTS);
         }
 
         Category category = Category.builder()
                 .categoryName(request.getCategoryName())
                 .description(request.getDescription())
-                .status(request.getStatus())
+                .status(CategoryStatus.ACTIVE)
                 .createAt(LocalDate.now())
                 .updateAt(LocalDate.now())
                 .build();
@@ -50,10 +57,14 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public CategoryResponse updateInfoCategory(CategoryUpdateInfoRequest request) {
-        Category category = findCategoryOrThrow(request.getCateId());
+    public CategoryResponse updateInfoCategory(UUID cateId, CategoryUpdateInfoRequest request) {
+        Category category = findCategoryOrThrow(cateId);
+        String name = request.getCategoryName().trim();
+        if (categoryRepository.existsByCategoryNameIgnoreCaseAndCategoryIdNot(name, cateId)) {
+            throw new AppException(ErrorCode.CATEGORY_NAME_ALREADY_EXISTS);
+        }
 
-        category.setCategoryName(request.getCategoryName());
+        category.setCategoryName(name);
         category.setDescription(request.getDescription());
         category.setUpdateAt(LocalDate.now());
 
@@ -62,10 +73,9 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public CategoryResponse updateStatusCategory(CategoryUpdateStatus request) {
-        Category category = findCategoryOrThrow(request.getCateId());
-
-        category.setStatus(request.getStatus());
+    public CategoryResponse updateStatusCategory(UUID id, CategoryStatus status) {
+        Category category = findCategoryOrThrow(id);
+        category.setStatus(status);
         category.setUpdateAt(LocalDate.now());
         categoryRepository.save(category);
         return toResponse(category);
@@ -83,29 +93,23 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public Page<CategoryResponse> getCategories(String search, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("categoryName").ascending());
-
-        Page<Category> categoryPage = (search == null || search.isBlank())
-                ? categoryRepository.findAll(pageable)
-                : categoryRepository.findByCategoryNameContainingIgnoreCase(search, pageable);
-
-        return categoryPage.map(this::toResponse);
+    public Page<CategoryResponse> getCategories(String search, int page, int size, CategoryStatus categoryStatus) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                Sort.by("categoryName").ascending());
+        String keyword = (search == null) ? "" : search.trim();
+        return categoryRepository.search(keyword, categoryStatus, pageable).map(this::toResponse);
     }
 
     @Override
     public CategoryResponse getCategoryById(UUID id) {
-        return toResponse(findCategoryOrThrow(id));
+
+        Category category = findCategoryOrThrow(id);
+        return toResponse(category);
     }
 
     @Override
     public List<ProductInCategoryResponse> getProductsByCategory(UUID categoryId) {
-        if (!categoryRepository.existsById(categoryId)) {
-            throw new AppException(ErrorCode.CATEGORY_NOT_FOUND);
-        }
-
-        List<Product> products = productRepository.findByCategory_CategoryIdAndStatus(
-                categoryId, ProductStatus.ACTIVE);
+        List<Product> products = productRepository.findProductsByCategory_CategoryId(categoryId);
 
         return products.stream()
                 .map(product -> ProductInCategoryResponse.builder()
@@ -134,4 +138,5 @@ public class CategoryServiceImpl implements CategoryService {
                 .createAt(category.getCreateAt())
                 .build();
     }
+
 }

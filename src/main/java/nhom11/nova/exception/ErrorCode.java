@@ -32,9 +32,11 @@ public enum ErrorCode {
     CATEGORY_ALREADY_EXISTS(1302, "Category already exists", HttpStatus.CONFLICT),
     CATEGORY_IN_USE(1303, "Category still has related products", HttpStatus.CONFLICT),
     CATEGORY_INACTIVE(1304, "Category is inactive, cannot add product", HttpStatus.BAD_REQUEST),
+    CATEGORY_NAME_ALREADY_EXISTS(1305, "Category name already exists", HttpStatus.CONFLICT),
 
 
- // Brand (14xx)
+
+    // Brand (14xx)
     BRAND_NOT_FOUND(1401, "Brand not found", HttpStatus.NOT_FOUND),
     BRAND_ALREADY_EXISTS(1402, "Brand already exists", HttpStatus.CONFLICT),
     BRAND_IN_USE(1403, "Brand still has related products", HttpStatus.CONFLICT),
@@ -101,6 +103,10 @@ public enum ErrorCode {
     INVALID_IMAGE_URL(1935, "Invalid image url", HttpStatus.BAD_REQUEST),
     PUBLIC_ID_REQUIRED(1936, "Public id is required", HttpStatus.BAD_REQUEST),
     PHONE_INVALID(1937, "Phone number is invalid", HttpStatus.BAD_REQUEST),
+    CATEGORY_NAME_INVALID_LENGTH(1938, "Category name must be between 3 and 300 characters", HttpStatus.BAD_REQUEST),
+    CATEGORY_NAME_INVALID(1939, "Category name contains invalid characters", HttpStatus.BAD_REQUEST),
+    CATEGORY_STATUS_REQUIRED(1940, "Category status is required", HttpStatus.BAD_REQUEST),
+    CATEGORY_DESCRIPTION_INVALID_LENGTH(1941, "Category description max 1000 words", HttpStatus.BAD_REQUEST),
 
 
 

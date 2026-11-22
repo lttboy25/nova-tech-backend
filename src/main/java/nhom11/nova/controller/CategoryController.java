@@ -1,5 +1,6 @@
 package nhom11.nova.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.category.CategoryCreateRequest;
@@ -26,29 +27,27 @@ public class CategoryController {
 
     @PreAuthorize("hasRole('MANAGER')")
     @PostMapping
-    public Response<CategoryResponse> createCategory(@RequestBody CategoryCreateRequest request) {
+    public Response<CategoryResponse> createCategory(@Valid @RequestBody CategoryCreateRequest request) {
         return Response.success("Tạo danh mục thành công", categoryService.createCategory(request));
     }
 
     @PreAuthorize("hasRole('MANAGER')")
-    @PutMapping("/info")
-    public Response<CategoryResponse> updateInfoCategory(@RequestBody CategoryUpdateInfoRequest request) {
-        return Response.success("Cập nhật danh mục thành công", categoryService.updateInfoCategory(request));
+    @PutMapping("/{id}")
+    public Response<CategoryResponse> updateInfoCategory(@PathVariable("id") UUID id ,@Valid @RequestBody CategoryUpdateInfoRequest request) {
+        return Response.success("Cập nhật danh mục thành công", categoryService.updateInfoCategory(id, request));
     }
 
     @PreAuthorize("hasRole('MANAGER')")
-    @PutMapping("/active")
-    public Response<CategoryResponse> activeCategory(@RequestBody UUID id) {
-        CategoryResponse result = categoryService.updateStatusCategory(
-                CategoryUpdateStatus.builder().cateId(id).status(CategoryStatus.ACTIVE).build());
+    @PutMapping("/{id}/active")
+    public Response<CategoryResponse> activeCategory(@PathVariable("id") UUID id) {
+        CategoryResponse result = categoryService.updateStatusCategory(id, CategoryStatus.ACTIVE);
         return Response.success("Kích hoạt danh mục thành công", result);
     }
 
     @PreAuthorize("hasRole('MANAGER')")
-    @PutMapping("/inactive")
-    public Response<CategoryResponse> inactiveCategory(@RequestBody UUID id) {
-        CategoryResponse result = categoryService.updateStatusCategory(
-                CategoryUpdateStatus.builder().cateId(id).status(CategoryStatus.INACTIVE).build());
+    @PutMapping("/{id}/inactive")
+    public Response<CategoryResponse> inactiveCategory(@PathVariable("id") UUID id) {
+        CategoryResponse result = categoryService.updateStatusCategory(id, CategoryStatus.INACTIVE);
         return Response.success("Vô hiệu hóa danh mục thành công", result);
     }
 
@@ -63,9 +62,11 @@ public class CategoryController {
     public Response<Page<CategoryResponse>> getCategories(
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) CategoryStatus categoryStatus
+            ) {
         return Response.success("Lấy danh sách danh mục thành công",
-                categoryService.getCategories(search, page, size));
+                categoryService.getCategories(search, page, size, categoryStatus));
     }
 
     @GetMapping("/{id}")
