@@ -103,6 +103,22 @@ public class Shipping {
         return fee;
     }
 
+    /**
+     * Luồng hợp lệ: PENDING -> SHIPPING -> DELIVERED; PENDING/SHIPPING -> CANCELLED.
+     * DELIVERED và CANCELLED là trạng thái cuối, không chuyển tiếp/ngược được.
+     */
+    public boolean canTransitionTo(ShippingStatus next) {
+        if (next == null) {
+            return false;
+        }
+        ShippingStatus current = this.status != null ? this.status : ShippingStatus.PENDING;
+        return switch (current) {
+            case PENDING -> next == ShippingStatus.SHIPPING || next == ShippingStatus.CANCELLED;
+            case SHIPPING -> next == ShippingStatus.DELIVERED || next == ShippingStatus.CANCELLED;
+            case DELIVERED, CANCELLED -> false;
+        };
+    }
+
     public void updateStatus(ShippingStatus status) {
         this.status = status;
         if (status == ShippingStatus.DELIVERED && this.actualDeliveryDate == null) {

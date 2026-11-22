@@ -1,5 +1,6 @@
 package nhom11.nova.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.ActualDeliveryUpdateRequest;
 import nhom11.nova.dto.ShippingCreateRequest;
@@ -45,7 +46,7 @@ public class ShippingController {
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<ShippingResponse> createShipping(@RequestBody ShippingCreateRequest request) {
+    public Response<ShippingResponse> createShipping(@Valid @RequestBody ShippingCreateRequest request) {
         ShippingResponse result = shippingService.createShipping(request);
         return Response.success("Tạo thông tin giao hàng thành công", result);
     }
@@ -55,7 +56,7 @@ public class ShippingController {
      */
     @PostMapping("/fee")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER')")
-    public Response<BigDecimal> previewShippingFee(@RequestBody ShippingFeeRequest request) {
+    public Response<BigDecimal> previewShippingFee(@Valid @RequestBody ShippingFeeRequest request) {
         BigDecimal result = shippingService.previewShippingFee(request);
         return Response.success("Tính phí giao hàng thành công", result);
     }
@@ -66,7 +67,7 @@ public class ShippingController {
     @PatchMapping("/{shippingId}/status")
     @PreAuthorize("hasRole('MANAGER')")
     public Response<ShippingResponse> updateStatus(@PathVariable UUID shippingId,
-                                                   @RequestBody ShippingStatusUpdateRequest request) {
+                                                   @Valid @RequestBody ShippingStatusUpdateRequest request) {
         ShippingResponse result = shippingService.updateStatus(shippingId, request);
         return Response.success("Cập nhật trạng thái giao hàng thành công", result);
     }
@@ -106,7 +107,7 @@ public class ShippingController {
     @PreAuthorize("hasRole('MANAGER')")
     public Response<ShippingResponse> updateActualDeliveryDate(
             @PathVariable UUID shippingId,
-            @RequestBody ActualDeliveryUpdateRequest request) {
+            @Valid @RequestBody ActualDeliveryUpdateRequest request) {
         ShippingResponse result = shippingService.updateActualDeliveryDate(shippingId, request);
         return Response.success("Cập nhật ngày giao thực tế thành công", result);
     }
