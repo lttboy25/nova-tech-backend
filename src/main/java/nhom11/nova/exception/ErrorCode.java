@@ -37,8 +37,8 @@ public enum ErrorCode {
     // Product / Image (15xx)
     PRODUCT_NOT_FOUND(1501, "Product not found", HttpStatus.NOT_FOUND),
     PRODUCT_ALREADY_EXISTS(1502, "Product already exists", HttpStatus.CONFLICT),
-    PRODUCT_DELETED(1503, "Product has been deleted", HttpStatus.CONFLICT),
-    INSUFFICIENT_STOCK(1504, "Quantity exceeds available stock", HttpStatus.CONFLICT),
+    PRODUCT_DELETED(1503, "Product is not available", HttpStatus.BAD_REQUEST),
+    INSUFFICIENT_STOCK(1504, "Quantity exceeds available stock", HttpStatus.BAD_REQUEST),
     INVALID_PRICE_RANGE(1505, "Invalid price range", HttpStatus.BAD_REQUEST),
     IMAGE_NOT_FOUND(1506, "Product image not found", HttpStatus.NOT_FOUND),
     MAX_IMAGE_COUNT_EXCEEDED(1507, "Maximum number of images exceeded", HttpStatus.BAD_REQUEST),
@@ -55,7 +55,7 @@ public enum ErrorCode {
     // Order (17xx)
     ORDER_NOT_FOUND(1701, "Order not found", HttpStatus.NOT_FOUND),
     ORDER_ACCESS_DENIED(1702, "You are not allowed to access this order", HttpStatus.FORBIDDEN),
-    ORDER_INVALID_STATE(1703, "Order cannot be updated in its current state", HttpStatus.CONFLICT),
+    ORDER_INVALID_STATE(1703, "Order cannot be updated in its current state", HttpStatus.BAD_REQUEST),
 
     // Payment (18xx)
     PAYMENT_NOT_FOUND(1801, "Payment not found", HttpStatus.NOT_FOUND),

@@ -53,6 +53,19 @@ public class OrderServiceImpl implements OrderService {
         return prefix + "-" + String.format("%05d",sequence);
     }
 
+    private void validateOrderId(String orderId) {
+        if (orderId == null || !orderId.matches("ORD-\\d{8}-\\d{5}")) {
+            throw new AppException(ErrorCode.INVALID_KEY, "Mã đơn hàng không đúng định dạng");
+        }
+    }
+
+    private void validateDateRange(OrderGetAllRequestDTO requestDTO) {
+        if (requestDTO.getFromDate() != null && requestDTO.getToDate() != null
+                && requestDTO.getFromDate().isAfter(requestDTO.getToDate())) {
+            throw new AppException(ErrorCode.INVALID_DATE_RANGE);
+        }
+    }
+
     @Override
     @Transactional
     public OrderResponseDTO createOrderFromCart(String email, OrderCreateFromCartRequestDTO requestDTO) {
@@ -116,6 +129,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void cancelOrder(String email, String orderId) {
+        validateOrderId(orderId);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Order order = orderRepository.findById(orderId)
@@ -136,6 +150,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderResponseDTO getOrderDetail(String email, String orderId) {
+        validateOrderId(orderId);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(()->new AppException(ErrorCode.USER_NOT_EXISTED));
         Order order = orderRepository.findById(orderId)
@@ -150,6 +165,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderResponseDTO getOrderDetailByManager(String orderId) {
+        validateOrderId(orderId);
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
         return orderMapper.toOrderResponseDTO(order);
@@ -157,9 +173,11 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO) {
+        validateDateRange(requestDTO);
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasEmail(email))
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
+                        .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()))
                         .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
 
         Page<Order> orders = orderRepository.findAll(specification, pageable);
@@ -168,6 +186,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO) {
+        validateDateRange(requestDTO);
         Specification<Order> specification =
                 Specification.where(OrderSpecification.hasUserId(requestDTO.getUserId()))
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
@@ -180,8 +199,8 @@ public class OrderServiceImpl implements OrderService {
 
     private boolean isValidTransition(OrderStatus oldStatus, OrderStatus newStatus) {
         return switch (oldStatus){
-            case PENDING -> newStatus == OrderStatus.CONFIRMED;
-            case CONFIRMED -> newStatus == OrderStatus.SHIPPING;
+            case PENDING -> newStatus == OrderStatus.CONFIRMED || newStatus == OrderStatus.CANCELLED;
+            case CONFIRMED -> newStatus == OrderStatus.SHIPPING || newStatus == OrderStatus.CANCELLED;
             case SHIPPING -> newStatus == OrderStatus.DELIVERED;
             case DELIVERED, CANCELLED -> false;
         };
@@ -190,6 +209,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponseDTO updateOrderStatus(String orderId ,OrderStatus newStatus) {
+        validateOrderId(orderId);
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(()->new AppException(ErrorCode.ORDER_NOT_FOUND));
 
