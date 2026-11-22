@@ -75,4 +75,5 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("select p from Product p where p.productId = :id")
     Optional<Product> findByIdForUpdate(@Param("id") UUID id);
     Long countByCategory_CategoryId(UUID categoryId);
+    List<Product> findProductsByCategory_CategoryId(UUID id);
 }

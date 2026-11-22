@@ -13,6 +13,5 @@ import nhom11.nova.enums.CategoryStatus;
 @Data
 @Builder
 public class CategoryUpdateStatus {
-    private UUID cateId;
     private CategoryStatus status;
 }
