@@ -8,7 +8,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -36,7 +38,14 @@ public class GlobalExceptionHandler {
     }
 
     // JSON sai định dạng, UUID/enum không hợp lệ trong body/path/param -> 400 thay vì 500
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class,
+            ServletRequestBindingException.class,
+            IllegalArgumentException.class,
+            ArithmeticException.class
+    })
     public ResponseEntity<Response<Object>> handleBadInput(Exception ex) {
         log.warn("Bad input: {}", ex.getMessage());
         return build(ErrorCode.INVALID_KEY, ErrorCode.INVALID_KEY.getMessage());

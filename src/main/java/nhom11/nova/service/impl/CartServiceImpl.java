@@ -98,11 +98,9 @@ public class CartServiceImpl implements CartService {
         CartItem cartItem = cart.getCartItems().stream()
                 .filter(item -> item.getProduct().getProductId().equals(productId))
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(() -> new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
 
-        if(cartItem!=null){
-            cart.removeItem(cartItem);
-        }
+        cart.removeItem(cartItem);
 
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
@@ -124,12 +122,7 @@ public class CartServiceImpl implements CartService {
         if (quantity == null) {
             throw new AppException(ErrorCode.INVALID_QUANTITY);
         }
-        if (quantity == 0) {
-            throw new AppException(ErrorCode.INVALID_QUANTITY);
-        }
-        int newQuantity = Math.addExact(cartItem.getQuantity(), quantity);
-
-        if (newQuantity < 1) {
+        if (quantity < 1) {
             throw new AppException(ErrorCode.INVALID_QUANTITY);
         }
 
@@ -138,11 +131,11 @@ public class CartServiceImpl implements CartService {
         if (currentProduct.getStatus() != ProductStatus.ACTIVE) {
             throw new AppException(ErrorCode.PRODUCT_DELETED);
         }
-        if (newQuantity > currentProduct.getStock()) {
+        if (quantity > currentProduct.getStock()) {
             throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
         }
 
-        cartItem.setQuantity(newQuantity);
+        cartItem.setQuantity(quantity);
 
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
