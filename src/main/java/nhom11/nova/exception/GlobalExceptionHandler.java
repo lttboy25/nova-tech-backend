@@ -11,10 +11,15 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.List;
 
@@ -119,9 +124,19 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Response<Object>> handleUncategorized(Exception ex) {
+        if (ex instanceof org.springframework.web.ErrorResponse er) {
+            return ResponseEntity.status(er.getStatusCode())
+                    .body(Response.builder().status(er.getStatusCode().value()).message(ex.getMessage()).build());
+        }
         log.error("Unhandled exception", ex);
         return build(ErrorCode.UNCATEGORIZED_EXCEPTION, ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage());
     }
+
+//    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+//    public ResponseEntity<Response<Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+//        String message = "Tham số '" + ex.getName() + "' không đúng định dạng";
+//        return build(ErrorCode.INVALID_KEY, message);
+//    }
 
     private ResponseEntity<Response<Object>> build(ErrorCode errorCode, String message) {
         return ResponseEntity.status(errorCode.getStatusCode())
@@ -141,5 +156,30 @@ public class GlobalExceptionHandler {
             org.springframework.web.servlet.resource.NoResourceFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Response.builder().status(404).message("Không tìm thấy đường dẫn").build());
+    }
+
+    // Thiếu part "images" trong form-data (case hay gặp nhất)
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<Response<Object>> handleMissingPart(MissingServletRequestPartException ex) {
+        return build(ErrorCode.INVALID_KEY,
+                "Thiếu dữ liệu bắt buộc: '" + ex.getRequestPartName() + "' (vui lòng chọn ít nhất 1 ảnh)");
+    }
+
+    // Thiếu @RequestParam
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Response<Object>> handleMissingParam(MissingServletRequestParameterException ex) {
+        return build(ErrorCode.INVALID_KEY, "Thiếu tham số bắt buộc: '" + ex.getParameterName() + "'");
+    }
+
+    // File vượt giới hạn multipart (ErrorCode có sẵn: IMAGE_TOO_LARGE, HTTP 413)
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Response<Object>> handleMaxUpload(MaxUploadSizeExceededException ex) {
+        return build(ErrorCode.IMAGE_TOO_LARGE, "Mỗi ảnh tối đa 5MB");
+    }
+
+    // Request không phải multipart/form-data (ví dụ gửi JSON vào API upload)
+    @ExceptionHandler({MultipartException.class, HttpMediaTypeNotSupportedException.class})
+    public ResponseEntity<Response<Object>> handleNotMultipart(Exception ex) {
+        return build(ErrorCode.INVALID_KEY, "Yêu cầu phải gửi dạng multipart/form-data kèm trường 'images'");
     }
 }
