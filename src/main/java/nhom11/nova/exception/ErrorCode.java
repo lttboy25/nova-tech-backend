@@ -14,12 +14,12 @@ public enum ErrorCode {
     OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.TOO_MANY_REQUESTS),
     TOKEN_REQUIRED(1006, "Token is required", HttpStatus.BAD_REQUEST),
 
-   // User (11xx)
+    // User (11xx)
     USER_EXISTED(1101, "Your infomation (Email or Phone number) already exists", HttpStatus.CONFLICT),
     USER_NOT_EXISTED(1102, "User not existed", HttpStatus.NOT_FOUND),
     INVALID_PASSWORD(1103, "Password is incorrect", HttpStatus.BAD_REQUEST),
     USER_INACTIVE(1104, "Account has been deactivated", HttpStatus.FORBIDDEN),
-    CANNOT_UPDATE_SELF_STATUS(1105,"You cannot change your own account status", HttpStatus.FORBIDDEN),
+    CANNOT_UPDATE_SELF_STATUS(1105, "You cannot change your own account status", HttpStatus.FORBIDDEN),
 
     // OTP / Email (12xx)
     OTP_INVALID(1201, "OTP is invalid or expired", HttpStatus.BAD_REQUEST),
@@ -33,8 +33,6 @@ public enum ErrorCode {
     CATEGORY_IN_USE(1303, "Category still has related products", HttpStatus.CONFLICT),
     CATEGORY_INACTIVE(1304, "Category is inactive, cannot add product", HttpStatus.BAD_REQUEST),
     CATEGORY_NAME_ALREADY_EXISTS(1305, "Category name already exists", HttpStatus.CONFLICT),
-
-
 
     // Brand (14xx)
     BRAND_NOT_FOUND(1401, "Brand not found", HttpStatus.NOT_FOUND),
@@ -73,7 +71,9 @@ public enum ErrorCode {
     PAYMENT_ALREADY_PROCESSED(1803, "Payment has already been processed", HttpStatus.CONFLICT),
     PAYMENT_FAILED(1804, "Payment processing failed", HttpStatus.BAD_REQUEST),
     RECEIPT_NOT_FOUND(1805, "Receipt not found for this payment", HttpStatus.NOT_FOUND),
-
+    PAYMENT_ORDER_CANCELLED(1806, "Order has been cancelled, payment is not allowed", HttpStatus.BAD_REQUEST),
+    PAYMENT_METHOD_NOT_PROCESSABLE(1807, "Cash payments are confirmed by a manager on delivery, not processed online",
+            HttpStatus.BAD_REQUEST),
 
     // Validation (19xx)
     INVALID_KEY(1900, "Invalid input data", HttpStatus.BAD_REQUEST),
@@ -91,7 +91,8 @@ public enum ErrorCode {
     PHONE_REQUIRED(1912, "Phone is required", HttpStatus.BAD_REQUEST),
     PASSWORD_REQUIRED(1914, "Password is required", HttpStatus.BAD_REQUEST),
     PASSWORD_TOO_SHORT(1915, "Password must be at least 6 characters", HttpStatus.BAD_REQUEST),
-    PASSWORD_WEAK(1916, "Password must contain uppercase, lowercase, digit and special character", HttpStatus.BAD_REQUEST),
+    PASSWORD_WEAK(1916, "Password must contain uppercase, lowercase, digit and special character",
+            HttpStatus.BAD_REQUEST),
     ROLE_REQUIRED(1917, "Role is required", HttpStatus.BAD_REQUEST),
     IMAGE_URL_INVALID(1925, "Image URL must start with http:// or https://", HttpStatus.BAD_REQUEST),
     FULLNAME_REQUIRED(1928, "Full name is required", HttpStatus.BAD_REQUEST),
@@ -109,12 +110,13 @@ public enum ErrorCode {
     CATEGORY_STATUS_REQUIRED(1940, "Category status is required", HttpStatus.BAD_REQUEST),
     CATEGORY_DESCRIPTION_INVALID_LENGTH(1941, "Category description max 1000 words", HttpStatus.BAD_REQUEST),
 
-
-
     // Shipping (20xx)
     SHIPPING_NOT_FOUND(2001, "Shipping not found", HttpStatus.NOT_FOUND),
     SHIPPING_ALREADY_EXISTS(2002, "Order already has shipping info", HttpStatus.CONFLICT),
     SHIPPING_INVALID_STATE(2003, "Shipping cannot be updated in its current state", HttpStatus.CONFLICT),
+    SHIPPING_INVALID_TRANSITION(2004, "Invalid shipping status transition", HttpStatus.BAD_REQUEST),
+    SHIPPING_ORDER_CANCELLED(2005, "Order has been cancelled, shipping cannot be updated", HttpStatus.BAD_REQUEST),
+    INVALID_DELIVERY_DATE(2006, "Actual delivery date is invalid", HttpStatus.BAD_REQUEST),
 
     // Audit log (21xx)
     AUDIT_LOG_NOT_FOUND(2101, "Audit log not found", HttpStatus.NOT_FOUND),
