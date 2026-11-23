@@ -5,7 +5,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.request.*;
 import nhom11.nova.dto.auth.response.LoginResponse;
-import nhom11.nova.dto.auth.response.UserRespones;
+import nhom11.nova.dto.user.UserProfileResponse;
 import nhom11.nova.entity.*;
 import nhom11.nova.enums.AuditAction;
 import nhom11.nova.enums.UserRole;
@@ -104,7 +104,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         @Override
         @Transactional(dontRollbackOn = AppException.class) // giữ lại attempts++ / xóa OTP hết hạn
-        public UserRespones verifyRegister(VerifyOtpRequest request) {
+        public UserProfileResponse verifyRegister(VerifyOtpRequest request) {
                 String email = request.getEmail();
                 RegistrationOtp rec = registrationOtpRepository.findByEmail(email)
                         .orElseThrow(() -> new AppException(ErrorCode.OTP_INVALID));
@@ -141,6 +141,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 Cart cart = Cart.builder().user(user).build();
                 user.setCart(cart);
                 userRepository.save(user);
+                User saved = userRepository.findByEmail(user.getEmail()).orElse(null);
 
                 registrationOtpRepository.delete(rec);
 
@@ -148,8 +149,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                         "Xin chào,\n\nTài khoản " + user.getEmail()
                                 + " của bạn đã được tạo thành công trên Nova Tech.\n\nCảm ơn bạn đã đăng ký!");
 
-                return UserRespones.builder()
-                        .email(user.getEmail())   // không trả password nữa
+                if(saved == null) return null;
+                return UserProfileResponse.builder()
+                        .id(saved.getId())
+                        .email(saved.getEmail())
+                        .phone(saved.getPhone())
+                        .fullName(saved.getFullName())
+                        .address(saved.getAddress())
+                        .role(saved.getRole())
+                        .status(saved.getStatus())
+                        .avatar(saved.getAvatar())
+                        .createAt(saved.getCreatedAt())
                         .build();
         }
 

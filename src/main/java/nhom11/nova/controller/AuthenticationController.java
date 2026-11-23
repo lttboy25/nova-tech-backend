@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.request.*;
 import nhom11.nova.dto.auth.response.LoginResponse;
 import nhom11.nova.dto.auth.response.Response; // Đổi sang Response mới
-import nhom11.nova.dto.auth.response.UserRespones;
+import nhom11.nova.dto.user.UserProfileResponse;
 import nhom11.nova.service.impl.AuthenticationServiceImpl;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -32,8 +32,8 @@ public class AuthenticationController {
     }
 
     @PostMapping("/register/verify")
-    public Response<UserRespones> verifyRegister(@Valid @RequestBody VerifyOtpRequest request) {
-        UserRespones result = authenticationService.verifyRegister(request);
+    public Response<UserProfileResponse> verifyRegister(@Valid @RequestBody VerifyOtpRequest request) {
+        UserProfileResponse result = authenticationService.verifyRegister(request);
         return Response.success("Đăng ký tài khoản thành công", result);
     }
 
