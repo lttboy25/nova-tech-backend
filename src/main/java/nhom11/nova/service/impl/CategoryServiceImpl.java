@@ -97,7 +97,9 @@ public class CategoryServiceImpl implements CategoryService {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
                 Sort.by("categoryName").ascending());
         String keyword = (search == null) ? "" : search.trim();
-        return categoryRepository.search(keyword, categoryStatus, pageable).map(this::toResponse);
+        // Khách / CUSTOMER chỉ thấy danh mục ACTIVE; MANAGER lọc tuỳ ý theo categoryStatus
+        CategoryStatus status = isManager() ? categoryStatus : CategoryStatus.ACTIVE;
+        return categoryRepository.search(keyword, status, pageable).map(this::toResponse);
     }
 
     @Override
@@ -109,7 +111,11 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public List<ProductInCategoryResponse> getProductsByCategory(UUID categoryId) {
-        List<Product> products = productRepository.findProductsByCategory_CategoryId(categoryId);
+        if (!categoryRepository.existsById(categoryId)) {
+            throw new AppException(ErrorCode.CATEGORY_NOT_FOUND);
+        }
+        // Trang công khai: chỉ trả sản phẩm đang bán
+        List<Product> products = productRepository.findByCategory_CategoryIdAndStatus(categoryId, ProductStatus.ACTIVE);
 
         return products.stream()
                 .map(product -> ProductInCategoryResponse.builder()
@@ -120,6 +126,12 @@ public class CategoryServiceImpl implements CategoryService {
                         .status(product.getStatus())
                         .build())
                 .toList();
+    }
+
+    private boolean isManager() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_MANAGER".equals(a.getAuthority()));
     }
 
     private Category findCategoryOrThrow(UUID id) {
