@@ -112,7 +112,14 @@ public class ConsultService {
                             .distinct()
                             .toList();
 
-            remember(cid, useMemory, message, result.answer());
+            String shown = products.stream()
+                    .filter(p -> picked.contains(p.getProductId()))
+                    .map(p -> p.getName() + " (" + p.getPrice().toPlainString() + " VND)")
+                    .collect(Collectors.joining("; "));
+            String memoryText = shown.isBlank()
+                    ? result.answer()
+                    : result.answer() + "\n[Sản phẩm đã giới thiệu: " + shown + "]";
+            remember(cid, useMemory, message, memoryText);
             return new ConsultResponse(result.answer(), picked);
 
         } catch (Exception e) {
