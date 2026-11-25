@@ -28,8 +28,6 @@ public class ProductEnrichmentService {
     }
 
     public String enrich(Product p) {
-        try{
-
             return chatClient.prompt()
                     .user(u -> u.text(TEMPLATE)
                             .param("name", p.getName())
@@ -38,9 +36,6 @@ public class ProductEnrichmentService {
                             .param("description", Objects.toString(p.getDescription(), "(không có)")))
                     .call()
                     .content();
-                } catch (Exception e) {
-                    log.warn("Enrich lỗi cho {}: {}", p.getProductId(), e.getMessage());
-                }
-        return "";
+
     }
 }

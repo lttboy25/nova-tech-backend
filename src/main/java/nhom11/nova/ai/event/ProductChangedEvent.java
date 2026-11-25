@@ -1,4 +1,5 @@
 package nhom11.nova.ai.event;
 
-public class ProductChangedEvent {
-}
+import java.util.UUID;
+
+public record ProductChangedEvent(UUID productId) {}

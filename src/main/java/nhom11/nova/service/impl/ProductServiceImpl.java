@@ -1,6 +1,7 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.ai.event.ProductChangedEvent;
 import nhom11.nova.dto.product.*;
 import nhom11.nova.entity.Brand;
 import nhom11.nova.entity.Category;
@@ -16,6 +17,7 @@ import nhom11.nova.repository.BrandRepository;
 import nhom11.nova.repository.CategoryRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.ProductService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +42,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
@@ -71,7 +74,9 @@ public class ProductServiceImpl implements ProductService {
                 .category(category)
                 .build();
 
-        return toResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        events.publishEvent(new ProductChangedEvent(saved.getProductId()));
+        return toResponse(saved);
     }
 
     @Override
@@ -106,7 +111,9 @@ public class ProductServiceImpl implements ProductService {
         product.setStock(request.stock());
         syncStockStatus(product);
 
-        return toResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        events.publishEvent(new ProductChangedEvent(saved.getProductId()));
+        return toResponse(saved);
     }
 
     @Override
@@ -120,6 +127,7 @@ public class ProductServiceImpl implements ProductService {
 
         product.deactivate();
         productRepository.save(product);
+        events.publishEvent(new ProductChangedEvent(productId));
     }
 
     @Override
@@ -135,6 +143,7 @@ public class ProductServiceImpl implements ProductService {
         product.activate();
         syncStockStatus(product);
         productRepository.save(product);
+        events.publishEvent(new ProductChangedEvent(productId));
     }
 
     @Override
@@ -160,6 +169,7 @@ public class ProductServiceImpl implements ProductService {
         product.updateStockProduct(delta);
         syncStockStatus(product);
 
+        events.publishEvent(new ProductChangedEvent(product.getProductId()));
         productRepository.save(product);
     }
 
