@@ -42,6 +42,7 @@ public class SecurityConfig {
             "/search/**",
             "/ai/consult",
             "/ai/related-products/**",
+            "/tracking/**",
     };
 
     private final String[] PUBLIC_GET = {
