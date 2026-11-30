@@ -72,6 +72,11 @@ public class UserServiceImpl implements UserService {
             }
             user.setPhone(request.getPhone());
         }
+        // null = không đổi; chuỗi rỗng = xóa địa chỉ
+        if (request.getAddress() != null) {
+            String address = request.getAddress().trim();
+            user.setAddress(address.isEmpty() ? null : address);
+        }
         // Chỉ đổi ảnh khi FE có gửi avatar
         String oldPublicId = null;
         boolean changeAvatar = request.getAvatar() != null && !request.getAvatar().isBlank();
