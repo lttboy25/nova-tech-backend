@@ -56,6 +56,24 @@ public interface OrderDetailRepository extends JpaRepository<OrderDetail, UUID> 
                                    @Param("to") LocalDateTime to,
                                    Pageable pageable);
 
+    // ===== Bán chạy cho trang khách (GET /products/best-sellers) =====
+    // Khác thống kê doanh thu: tính MỌI đơn chưa bị hủy (kể cả COD đang chờ giao),
+    // có thể lọc theo danh mục. Trả [productId, tổng số lượng đã bán].
+    @Query("""
+            SELECT pr.productId, SUM(od.quantity)
+            FROM OrderDetail od
+            JOIN od.order o
+            JOIN od.product pr
+            WHERE o.status <> nhom11.nova.enums.OrderStatus.CANCELLED
+              AND o.orderDate >= :from
+              AND (:categoryId IS NULL OR pr.category.categoryId = :categoryId)
+            GROUP BY pr.productId
+            ORDER BY SUM(od.quantity) DESC
+            """)
+    List<Object[]> findTopSoldProducts(@Param("from") LocalDateTime from,
+                                       @Param("categoryId") UUID categoryId,
+                                       Pageable pageable);
+
     // ===== Doanh thu theo danh mục =====
     @Query("""
             SELECT c.categoryId, c.categoryName, SUM(od.subtotal), SUM(od.quantity)

@@ -40,7 +40,7 @@ public class SecurityConfig {
             "/auth/forgot-password",
             "/auth/verify-otp",
             "/search/**",
-            "/ai/consult",
+            // "/ai/consult" -> cần đăng nhập (khách phải đăng nhập mới dùng được trợ lý AI)
             "/ai/related-products/**",
             "/tracking/**",
     };
