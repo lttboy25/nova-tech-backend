@@ -24,8 +24,8 @@ public class UserEvent {
     private String userId;      // lấy từ JWT ở backend, KHÔNG tin client
     private String productId;
     private String query;       // đã trim + lowercase
-    @Indexed(expireAfter = "90d")   // Atlas tự xóa sự kiện cũ sau 90 ngày
     private Integer resultCount;   // chỉ dùng cho SEARCH
     private String source;         // home | search | category | detail | trending
+    @Indexed(expireAfter = "90d")   // TTL: Mongo tự xóa sự kiện cũ sau 90 ngày (phải đặt trên trường thời gian)
     private Instant createdAt;
 }

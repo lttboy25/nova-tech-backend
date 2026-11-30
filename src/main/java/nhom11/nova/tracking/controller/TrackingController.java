@@ -27,15 +27,18 @@ public class TrackingController {
         return Response.success("OK", trackingService.record(events, currentUserId()));
     }
 
-    public record TrendingProduct(UUID productId, String name, BigDecimal price) {}
+    /** views = số người đã xem sản phẩm trong `days` ngày (0 = sản phẩm bù khi chưa đủ dữ liệu xem). */
+    public record TrendingProduct(UUID productId, String name, BigDecimal price, long views) {}
 
     @GetMapping("/top-products")
     public Response<List<TrendingProduct>> top(@RequestParam(defaultValue = "7") int days,
-                                               @RequestParam(defaultValue = "5") int limit) {
+                                               @RequestParam(defaultValue = "5") int limit,
+                                               @RequestParam(required = false) UUID categoryId) {
         int d = Math.max(1, Math.min(days, 90));
         int l = Math.max(1, Math.min(limit, 20));
-        var list = trackingService.topProducts(d, l, null).stream()
-                .map(p -> new TrendingProduct(p.getProductId(), p.getName(), p.getPrice()))
+        var list = trackingService.trending(d, l, null, categoryId).stream()
+                .map(t -> new TrendingProduct(t.product().getProductId(), t.product().getName(),
+                        t.product().getPrice(), t.views()))
                 .toList();
         return Response.success("OK", list);
     }

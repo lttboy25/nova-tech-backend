@@ -57,14 +57,35 @@ public class TrackingService {
     // ---------- ĐỌC: top sản phẩm được quan tâm ----------
     public record TopProduct(String productId, long score) {}
 
-    @Cacheable(value = "trending", key = "#days + '-' + #limit + '-' + #maxPrice")
+    /** Sản phẩm kèm số người đã xem trong khoảng thời gian (views = 0: sản phẩm bù khi chưa đủ dữ liệu). */
+    public record Trending(Product product, long views) {}
+
+    /** Giữ cho ConsultServiceImpl (AI) dùng như cũ. */
     public List<Product> topProducts(int days, int limit, BigDecimal maxPrice) {
+        return trending(days, limit, maxPrice, null).stream().map(Trending::product).toList();
+    }
+
+    /**
+     * Top sản phẩm được XEM nhiều nhất: mỗi người (userId, hoặc visitorId nếu chưa đăng nhập) tính 1 lượt / sản phẩm.
+     * categoryId != null -> chỉ xét sản phẩm thuộc danh mục đó (dùng cho trang /products?category=...).
+     */
+    @Cacheable(value = "trending", key = "#days + '-' + #limit + '-' + #maxPrice + '-' + #categoryId")
+    public List<Trending> trending(int days, int limit, BigDecimal maxPrice, UUID categoryId) {
         Instant since = Instant.now().minus(days, ChronoUnit.DAYS);
 
+        Criteria match = Criteria.where("type").is("VIEW_PRODUCT").and("createdAt").gte(since);
+        List<Product> inCategory = null;
+        if (categoryId != null) {
+            inCategory = productRepository.findByCategory_CategoryIdAndStatus(categoryId, ProductStatus.ACTIVE);
+            if (inCategory.isEmpty()) return List.of();
+            // Mỗi trường chỉ được 1 điều kiện trong Criteria -> dùng "in" thay cho "ne(null)"
+            match = match.and("productId").in(inCategory.stream().map(p -> p.getProductId().toString()).toList());
+        } else {
+            match = match.and("productId").ne(null);
+        }
+
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("type").is("VIEW_PRODUCT")
-                        .and("productId").ne(null)
-                        .and("createdAt").gte(since)),
+                Aggregation.match(match),
                 Aggregation.project("productId")
                         .and(ConditionalOperators.ifNull("userId").thenValueOf("visitorId")).as("actor"),
                 Aggregation.group("productId", "actor"),                 // 1 người = 1 lượt
@@ -73,30 +94,34 @@ public class TrackingService {
                 Aggregation.sort(Sort.Direction.DESC, "score"),
                 Aggregation.limit(limit * 3L));
 
-        List<UUID> ids = mongoTemplate.aggregate(agg, "user_events", TopProduct.class)
-                .getMappedResults().stream()
-                .map(t -> UUID.fromString(t.productId()))
-                .toList();
+        List<TopProduct> top = mongoTemplate.aggregate(agg, "user_events", TopProduct.class).getMappedResults();
+        List<UUID> ids = top.stream().map(t -> UUID.fromString(t.productId())).toList();
+        Map<UUID, Long> views = top.stream()
+                .collect(Collectors.toMap(t -> UUID.fromString(t.productId()), TopProduct::score, (a, b) -> a));
 
         Map<UUID, Product> byId = productRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Product::getProductId, p -> p));
 
-        List<Product> result = new ArrayList<>(ids.stream()
+        List<Trending> result = new ArrayList<>(ids.stream()
                 .map(byId::get)
                 .filter(Objects::nonNull)
                 .filter(p -> isAvailable(p, maxPrice))
                 .limit(limit)
+                .map(p -> new Trending(p, views.getOrDefault(p.getProductId(), 0L)))
                 .toList());
 
-        // 6c. Fallback khi chưa đủ dữ liệu
+        // Fallback khi chưa đủ dữ liệu: bù bằng sản phẩm mới nhất (views = 0)
         if (result.size() < limit) {
-            Set<UUID> have = result.stream().map(Product::getProductId).collect(Collectors.toSet());
-            productRepository.findAll(PageRequest.of(0, limit * 3, Sort.by(Sort.Direction.DESC, "createdAt")))
-                    .stream()
+            Set<UUID> have = result.stream().map(t -> t.product().getProductId()).collect(Collectors.toSet());
+            List<Product> pool = inCategory != null
+                    ? inCategory.stream().sorted(Comparator.comparing(Product::getCreatedAt,
+                            Comparator.nullsLast(Comparator.reverseOrder()))).toList()
+                    : productRepository.findAll(PageRequest.of(0, limit * 3, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+            pool.stream()
                     .filter(p -> !have.contains(p.getProductId()))
                     .filter(p -> isAvailable(p, maxPrice))
                     .limit(limit - result.size())
-                    .forEach(result::add);
+                    .forEach(p -> result.add(new Trending(p, 0L)));
         }
         return result;
     }

@@ -28,6 +28,10 @@ public class UpdateProfileRequest {
     )
     private String phone;
 
+    // Địa chỉ mặc định của khách (FE gửi từ trang Hồ sơ và tự lưu sau lần đặt hàng đầu tiên)
+    @Size(max = 255, message = "ADDRESS_TOO_LONG")
+    private String address;
+
     private String avatar;
 
     private String publicId;
