@@ -28,9 +28,6 @@ public class UpdateProfileRequest {
     )
     private String phone;
 
-    @Size(max = 255, message = "ADDRESS_TOO_LONG")
-    private String address;
-
     private String avatar;
 
     private String publicId;

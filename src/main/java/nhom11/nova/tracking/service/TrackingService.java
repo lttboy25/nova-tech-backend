@@ -7,6 +7,8 @@ import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.tracking.dto.TrackingEventRequest;
 import nhom11.nova.tracking.entity.UserEvent;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -33,8 +35,9 @@ public class TrackingService {
     // ---------- GHI ----------
     public int record(List<TrackingEventRequest> events, String userId) {
         List<UserEvent> docs = events.stream()
-                .limit(20)                                          // chặn gửi quá nhiều
-                .filter(e -> ALLOWED.contains(e.type()))            // chỉ nhận loại hợp lệ
+                .limit(20)
+                .filter(e -> ALLOWED.contains(e.type()))
+                .filter(e -> isUuid(e.visitorId()))                          // MỚI: bắt buộc có visitorId hợp lệ
                 .filter(e -> "SEARCH".equals(e.type()) ? notBlank(e.query()) : isUuid(e.productId()))
                 .map(e -> UserEvent.builder()
                         .type(e.type())
@@ -42,7 +45,9 @@ public class TrackingService {
                         .userId(userId)
                         .productId(isUuid(e.productId()) ? e.productId() : null)
                         .query(e.query() == null ? null : e.query().trim().toLowerCase())
-                        .createdAt(Instant.now())                   // server gắn giờ
+                        .resultCount("SEARCH".equals(e.type()) ? e.resultCount() : null)   // MỚI
+                        .source(e.source())                                                // MỚI
+                        .createdAt(Instant.now())
                         .build())
                 .toList();
         if (!docs.isEmpty()) mongoTemplate.insert(docs, UserEvent.class);
@@ -52,20 +57,21 @@ public class TrackingService {
     // ---------- ĐỌC: top sản phẩm được quan tâm ----------
     public record TopProduct(String productId, long score) {}
 
+    @Cacheable(value = "trending", key = "#days + '-' + #limit + '-' + #maxPrice")
     public List<Product> topProducts(int days, int limit, BigDecimal maxPrice) {
         Instant since = Instant.now().minus(days, ChronoUnit.DAYS);
 
         Aggregation agg = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("type").in("VIEW_PRODUCT", "ADD_TO_CART")
+                Aggregation.match(Criteria.where("type").is("VIEW_PRODUCT")
                         .and("productId").ne(null)
                         .and("createdAt").gte(since)),
-                Aggregation.group("productId")
-                        // thêm giỏ hàng = 5 điểm, xem = 1 điểm
-                        .sum(ConditionalOperators.when(Criteria.where("type").is("ADD_TO_CART"))
-                                .then(5).otherwise(1)).as("score"),
+                Aggregation.project("productId")
+                        .and(ConditionalOperators.ifNull("userId").thenValueOf("visitorId")).as("actor"),
+                Aggregation.group("productId", "actor"),                 // 1 người = 1 lượt
+                Aggregation.group("productId").count().as("score"),      // đếm số người
                 Aggregation.project("score").and("productId").previousOperation(),
                 Aggregation.sort(Sort.Direction.DESC, "score"),
-                Aggregation.limit(limit * 3L));                     // lấy dư vì còn bước lọc bằng DB
+                Aggregation.limit(limit * 3L));
 
         List<UUID> ids = mongoTemplate.aggregate(agg, "user_events", TopProduct.class)
                 .getMappedResults().stream()
@@ -75,17 +81,33 @@ public class TrackingService {
         Map<UUID, Product> byId = productRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Product::getProductId, p -> p));
 
-        return ids.stream()
+        List<Product> result = new ArrayList<>(ids.stream()
                 .map(byId::get)
-                .filter(Objects::nonNull)                           // id không còn trong MySQL thì bỏ
-                .filter(p -> p.getStatus() == ProductStatus.ACTIVE && p.getStock() > 0)
-                .filter(p -> maxPrice == null || p.getPrice().compareTo(maxPrice) <= 0)
+                .filter(Objects::nonNull)
+                .filter(p -> isAvailable(p, maxPrice))
                 .limit(limit)
-                .toList();
+                .toList());
+
+        // 6c. Fallback khi chưa đủ dữ liệu
+        if (result.size() < limit) {
+            Set<UUID> have = result.stream().map(Product::getProductId).collect(Collectors.toSet());
+            productRepository.findAll(PageRequest.of(0, limit * 3, Sort.by(Sort.Direction.DESC, "createdAt")))
+                    .stream()
+                    .filter(p -> !have.contains(p.getProductId()))
+                    .filter(p -> isAvailable(p, maxPrice))
+                    .limit(limit - result.size())
+                    .forEach(result::add);
+        }
+        return result;
+    }
+
+    private boolean isAvailable(Product p, BigDecimal maxPrice) {
+        return p.getStatus() == ProductStatus.ACTIVE && p.getStock() > 0
+                && (maxPrice == null || p.getPrice().compareTo(maxPrice) <= 0);
     }
 
     private boolean notBlank(String s) { return s != null && !s.isBlank(); }
     private boolean isUuid(String s) {
+        if (s == null) return false;
         try { UUID.fromString(s); return true; } catch (Exception e) { return false; }
-    }
-}
+    }}

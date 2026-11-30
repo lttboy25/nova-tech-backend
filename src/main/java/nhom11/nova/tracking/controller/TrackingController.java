@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.tracking.dto.TrackingEventRequest;
 import nhom11.nova.tracking.service.TrackingService;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,7 +32,9 @@ public class TrackingController {
     @GetMapping("/top-products")
     public Response<List<TrendingProduct>> top(@RequestParam(defaultValue = "7") int days,
                                                @RequestParam(defaultValue = "5") int limit) {
-        var list = trackingService.topProducts(Math.min(days, 90), Math.min(limit, 20), null).stream()
+        int d = Math.max(1, Math.min(days, 90));
+        int l = Math.max(1, Math.min(limit, 20));
+        var list = trackingService.topProducts(d, l, null).stream()
                 .map(p -> new TrendingProduct(p.getProductId(), p.getName(), p.getPrice()))
                 .toList();
         return Response.success("OK", list);

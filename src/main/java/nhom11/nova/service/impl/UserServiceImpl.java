@@ -66,9 +66,6 @@ public class UserServiceImpl implements UserService {
             user.setFullName(request.getFullName());
         }
 
-        if (request.getAddress() != null) {
-            user.setAddress(request.getAddress());
-        }
         if (request.getPhone() != null && !request.getPhone().equals(user.getPhone())) {
             if (userRepository.existsUserByPhone(request.getPhone())) {
                 throw new AppException(ErrorCode.USER_EXISTED);
