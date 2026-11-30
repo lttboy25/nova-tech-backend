@@ -1,4 +1,4 @@
-package nhom11.nova.ai.config;
+package nhom11.nova.config;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
