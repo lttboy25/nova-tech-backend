@@ -1,6 +1,6 @@
 package nhom11.nova.tracking.entity;
 
-import jakarta.persistence.Id;
+import org.springframework.data.annotation.Id;
 import lombok.*;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -8,7 +8,9 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import java.time.Instant;
 
 @org.springframework.data.mongodb.core.mapping.Document("user_events")
-@CompoundIndex(def = "{'type': 1, 'createdAt': -1}")
+@CompoundIndex(def = "{'type': 1, 'createdAt': -1, 'productId': 1}")
+@CompoundIndex(def = "{'userId': 1, 'createdAt': -1}")
+@CompoundIndex(def = "{'visitorId': 1, 'createdAt': -1}")
 @Getter
 @Setter
 @Builder
@@ -23,5 +25,7 @@ public class UserEvent {
     private String productId;
     private String query;       // đã trim + lowercase
     @Indexed(expireAfter = "90d")   // Atlas tự xóa sự kiện cũ sau 90 ngày
+    private Integer resultCount;   // chỉ dùng cho SEARCH
+    private String source;         // home | search | category | detail | trending
     private Instant createdAt;
 }
