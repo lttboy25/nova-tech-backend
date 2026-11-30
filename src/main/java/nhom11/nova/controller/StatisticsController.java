@@ -2,13 +2,10 @@ package nhom11.nova.controller;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
-import nhom11.nova.dto.response.BestSellerResponse;
-import nhom11.nova.dto.response.GroupRevenueResponse;
-import nhom11.nova.dto.response.InventoryStatisticsResponse;
-import nhom11.nova.dto.response.OrderStatusStatisticsResponse;
-import nhom11.nova.dto.response.RevenueStatisticsResponse;
+import nhom11.nova.dto.response.*;
 import nhom11.nova.enums.RevenuePeriod;
 import nhom11.nova.service.StatisticsService;
+import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -32,68 +30,73 @@ public class StatisticsController {
 
     private final StatisticsService statisticsService;
 
-    /**
-     * 1. Thống kê doanh thu theo ngày/tháng/năm.
-     */
+    @GetMapping("/orders")
+    public Response<List<OrderStatusStatisticsResponse>> getOrderStatusStatistics(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return Response.success("Thống kê đơn hàng theo trạng thái thành công",
+                statisticsService.getOrderStatusStatistics(from, to));
+    }
+
+    @GetMapping("/best-sellers")
+    public Response<List<BestSellerResponse>> getBestSellers(
+            @RequestParam(defaultValue = "10") int limit,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return Response.success("Thống kê sản phẩm bán chạy thành công",
+                statisticsService.getBestSellers(limit, from, to));
+    }
+
+    @GetMapping("/category-revenue")
+    public Response<List<GroupRevenueResponse>> getRevenueByCategory(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return Response.success("Thống kê doanh thu theo danh mục thành công",
+                statisticsService.getRevenueByCategory(from, to));
+    }
+
+    @GetMapping("/brand-revenue")
+    public Response<List<GroupRevenueResponse>> getRevenueByBrand(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return Response.success("Thống kê doanh thu theo thương hiệu thành công",
+                statisticsService.getRevenueByBrand(from, to));
+    }
+
+    /** KPI + so sánh kỳ trước. Mặc định 7 ngày gần nhất. */
+    @GetMapping("/summary")
+    public Response<SummaryResponse> getSummary(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return Response.success("Thống kê tổng quan thành công", statisticsService.getSummary(from, to));
+    }
+
+    /** Doanh thu theo khách hàng, sắp xếp theo tổng chi tiêu giảm dần. */
+    @GetMapping("/customer-revenue")
+    public Response<Page<CustomerRevenueResponse>> getRevenueByCustomer(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return Response.success("Thống kê doanh thu theo khách hàng thành công",
+                statisticsService.getRevenueByCustomer(from, to, page, size));
+    }
+
+    /** Doanh thu theo DAY / MONTH / YEAR. from/to là LocalDateTime (FE gửi isoLocal). */
     @GetMapping("/revenue")
-    @PreAuthorize("hasRole('MANAGER')")
     public Response<List<RevenueStatisticsResponse>> getRevenueStatistics(
             @RequestParam(defaultValue = "MONTH") RevenuePeriod period,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to) {
-        List<RevenueStatisticsResponse> result = statisticsService.getRevenueStatistics(period, from, to);
-        return Response.success("Thống kê doanh thu thành công", result);
+        return Response.success("Thống kê doanh thu thành công",
+                statisticsService.getRevenueStatistics(period, from, to));
     }
 
-    /**
-     * 2. Thống kê số lượng đơn hàng theo trạng thái.
-     */
-    @GetMapping("/orders")
-    @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<OrderStatusStatisticsResponse>> getOrderStatusStatistics() {
-        List<OrderStatusStatisticsResponse> result = statisticsService.getOrderStatusStatistics();
-        return Response.success("Thống kê đơn hàng theo trạng thái thành công", result);
-    }
-
-    /**
-     * 3. Thống kê tồn kho: sản phẩm sắp hết hàng/hết hàng (stock <= threshold).
-     */
+    /** Sản phẩm sắp hết hàng. */
     @GetMapping("/inventory")
-    @PreAuthorize("hasRole('MANAGER')")
     public Response<List<InventoryStatisticsResponse>> getInventoryStatistics(
             @RequestParam(defaultValue = "10") int threshold) {
-        List<InventoryStatisticsResponse> result = statisticsService.getInventoryStatistics(threshold);
-        return Response.success("Thống kê tồn kho thành công", result);
-    }
-
-    /**
-     * 4. Thống kê sản phẩm bán chạy: top sản phẩm theo số lượng bán.
-     */
-    @GetMapping("/best-sellers")
-    @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<BestSellerResponse>> getBestSellers(
-            @RequestParam(defaultValue = "10") int limit) {
-        List<BestSellerResponse> result = statisticsService.getBestSellers(limit);
-        return Response.success("Thống kê sản phẩm bán chạy thành công", result);
-    }
-
-    /**
-     * 5a. Thống kê doanh thu theo danh mục.
-     */
-    @GetMapping("/category-revenue")
-    @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<GroupRevenueResponse>> getRevenueByCategory() {
-        List<GroupRevenueResponse> result = statisticsService.getRevenueByCategory();
-        return Response.success("Thống kê doanh thu theo danh mục thành công", result);
-    }
-
-    /**
-     * 5b. Thống kê doanh thu theo thương hiệu.
-     */
-    @GetMapping("/brand-revenue")
-    @PreAuthorize("hasRole('MANAGER')")
-    public Response<List<GroupRevenueResponse>> getRevenueByBrand() {
-        List<GroupRevenueResponse> result = statisticsService.getRevenueByBrand();
-        return Response.success("Thống kê doanh thu theo thương hiệu thành công", result);
+        return Response.success("Thống kê tồn kho thành công",
+                statisticsService.getInventoryStatistics(threshold));
     }
 }

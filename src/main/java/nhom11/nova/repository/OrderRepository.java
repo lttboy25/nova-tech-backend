@@ -9,6 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -33,4 +34,27 @@ public interface OrderRepository extends JpaRepository<Order, String>, JpaSpecif
 
     @Query("SELECT o.status, COUNT(o) FROM Order o GROUP BY o.status")
     List<Object[]> countOrdersByStatus();
+
+    @Query("""
+        SELECT o.status, COUNT(o) FROM Order o
+        WHERE o.orderDate >= :from AND o.orderDate < :to
+        GROUP BY o.status
+        """)
+    List<Object[]> countOrdersByStatusInRange(@Param("from") LocalDateTime from,
+                                              @Param("to") LocalDateTime to);
+
+    @Query("""
+        SELECT COUNT(o) FROM Order o
+        WHERE o.status = :status AND o.orderDate >= :from AND o.orderDate < :to
+        """)
+    long countByStatusInRange(@Param("status") OrderStatus status,
+                              @Param("from") LocalDateTime from,
+                              @Param("to") LocalDateTime to);
+
+    @Query("""
+        SELECT COUNT(o) FROM Order o
+        WHERE o.orderDate >= :from AND o.orderDate < :to
+        """)
+    long countAllInRange(@Param("from") LocalDateTime from,
+                         @Param("to") LocalDateTime to);
 }
