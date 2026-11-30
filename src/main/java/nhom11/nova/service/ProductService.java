@@ -25,6 +25,9 @@ public interface ProductService {
     void restoreProduct(UUID productId);
     void adjustStock(UUID productId, StockAdjustmentRequest request);
     ProductDetailResponse getProductDetail(UUID productId);
+
+    /** Sản phẩm bán chạy nhất trong {@code days} ngày (đơn chưa hủy), lọc theo danh mục nếu có. */
+    List<BestSellingProductResponse> getBestSellers(int days, int limit, UUID categoryId);
     // ProductService.java
     Page<ProductSummaryResponse> getProducts(
             String keyword, UUID categoryId, UUID brandId,

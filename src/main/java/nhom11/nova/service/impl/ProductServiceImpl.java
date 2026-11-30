@@ -15,6 +15,7 @@ import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.BrandRepository;
 import nhom11.nova.repository.CategoryRepository;
+import nhom11.nova.repository.OrderDetailRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.ProductService;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,9 +29,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +50,7 @@ public class ProductServiceImpl implements ProductService {
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
     private final ApplicationEventPublisher events;
+    private final OrderDetailRepository orderDetailRepository;
 
     @Override
     @Transactional
@@ -253,6 +261,35 @@ public class ProductServiceImpl implements ProductService {
                 effectiveIncludeDeleted, pageable);
 
         return products.map(this::toSummary);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BestSellingProductResponse> getBestSellers(int days, int limit, UUID categoryId) {
+        int d = Math.max(1, Math.min(days, 365));
+        int l = Math.max(1, Math.min(limit, 20));
+        LocalDateTime from = LocalDateTime.now().minusDays(d);
+
+        // Lấy dư (x3) vì một số sản phẩm có thể đã ngừng bán / hết hàng
+        Map<UUID, Long> sold = new LinkedHashMap<>();
+        for (Object[] row : orderDetailRepository.findTopSoldProducts(from, categoryId, PageRequest.of(0, l * 3))) {
+            sold.put((UUID) row[0], ((Number) row[1]).longValue());
+        }
+        if (sold.isEmpty()) return List.of();
+
+        Map<UUID, Product> byId = productRepository.findAllById(sold.keySet()).stream()
+                .collect(Collectors.toMap(Product::getProductId, Function.identity()));
+
+        return sold.entrySet().stream()
+                .map(e -> {
+                    Product p = byId.get(e.getKey());
+                    // Chỉ đề xuất sản phẩm khách mua được: đang bán, còn hàng, chưa xóa
+                    if (p == null || p.getStatus() != ProductStatus.ACTIVE || p.getStock() == null || p.getStock() <= 0) return null;
+                    return new BestSellingProductResponse(toSummary(p), e.getValue());
+                })
+                .filter(Objects::nonNull)
+                .limit(l)
+                .toList();
     }
 
     private Product findProduct(UUID productId) {

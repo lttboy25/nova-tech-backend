@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -67,6 +68,16 @@ public class ProductController {
     }
 
     // 6. Chi tiết sản phẩm
+    // Bán chạy nhất (trang chủ). Đường dẫn cố định nên Spring ưu tiên hơn /{productId}.
+    @GetMapping("/best-sellers")
+    public Response<List<BestSellingProductResponse>> getBestSellers(
+            @RequestParam(defaultValue = "30") int days,
+            @RequestParam(defaultValue = "8") int limit,
+            @RequestParam(required = false) UUID categoryId) {
+        return Response.success("Lấy sản phẩm bán chạy thành công",
+                productService.getBestSellers(days, limit, categoryId));
+    }
+
     @GetMapping("/{productId}")
     public Response<ProductDetailResponse> getProductDetail(@PathVariable UUID productId) {
         return Response.success("Lấy chi tiết sản phẩm thành công", productService.getProductDetail(productId));
