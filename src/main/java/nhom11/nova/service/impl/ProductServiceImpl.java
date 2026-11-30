@@ -1,7 +1,7 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import nhom11.nova.ai.event.ProductChangedEvent;
+import nhom11.nova.dto.ai.ProductChangedEvent;
 import nhom11.nova.dto.product.*;
 import nhom11.nova.entity.Brand;
 import nhom11.nova.entity.Category;

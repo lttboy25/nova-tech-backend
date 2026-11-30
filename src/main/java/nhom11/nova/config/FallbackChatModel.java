@@ -1,4 +1,4 @@
-package nhom11.nova.ai.config;
+package nhom11.nova.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatModel;

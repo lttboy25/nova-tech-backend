@@ -1,4 +1,4 @@
-package nhom11.nova.ai.dto;
+package nhom11.nova.dto.ai;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

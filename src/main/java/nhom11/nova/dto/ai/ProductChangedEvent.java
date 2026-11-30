@@ -1,4 +1,4 @@
-package nhom11.nova.ai.event;
+package nhom11.nova.dto.ai;
 
 import java.util.UUID;
 

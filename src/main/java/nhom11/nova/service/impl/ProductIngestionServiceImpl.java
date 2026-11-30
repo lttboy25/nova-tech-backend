@@ -1,11 +1,11 @@
-package nhom11.nova.ai.service;
-
+package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.entity.Product;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.repository.ProductRepository;
+import nhom11.nova.service.ProductEnrichmentService;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +19,7 @@ import java.util.function.Predicate;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ProductIngestionService {
+public class ProductIngestionServiceImpl {
 
     private final ProductRepository productRepository;
     private final ProductEnrichmentService enrichment;

@@ -1,10 +1,10 @@
-package nhom11.nova.ai.service;
+package nhom11.nova.service.impl;
 
 import lombok.extern.slf4j.Slf4j;
-import nhom11.nova.ai.dto.ConsultAnswer;
-import nhom11.nova.ai.dto.ConsultRequest;
-import nhom11.nova.ai.dto.ConsultResponse;
-import nhom11.nova.ai.dto.SearchIntent;
+import nhom11.nova.dto.ai.ConsultAnswer;
+import nhom11.nova.dto.ai.ConsultRequest;
+import nhom11.nova.dto.ai.ConsultResponse;
+import nhom11.nova.dto.ai.SearchIntent;
 import nhom11.nova.entity.Product;
 import nhom11.nova.tracking.service.TrackingService;
 import org.springframework.ai.chat.client.ChatClient;
@@ -12,22 +12,22 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
-import org.springframework.ai.chat.messages.Message;
+
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class ConsultService {
+public class ConsultServiceImpl implements nhom11.nova.service.ConsultService {
 
     private final ChatClient chatClient;
-    private final ProductSearchService searchService;
+    private final ProductSearchServiceImpl searchService;
     private final ChatMemory chatMemory;
     private final TrackingService trackingService;
 
 
-    public ConsultService(ChatClient.Builder builder, ProductSearchService searchService, ChatMemory chatMemory, TrackingService trackingService) {
+    public ConsultServiceImpl(ChatClient.Builder builder, ProductSearchServiceImpl searchService, ChatMemory chatMemory, TrackingService trackingService) {
         this.chatClient = builder.build();
         this.searchService = searchService;
         this.chatMemory = chatMemory;
