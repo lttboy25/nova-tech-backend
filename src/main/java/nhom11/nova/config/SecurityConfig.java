@@ -1,3 +1,4 @@
+
 package nhom11.nova.config;
 
 import lombok.RequiredArgsConstructor;
@@ -40,7 +41,7 @@ public class SecurityConfig {
             "/auth/forgot-password",
             "/auth/verify-otp",
             "/search/**",
-            // "/ai/consult" -> cần đăng nhập (khách phải đăng nhập mới dùng được trợ lý AI)
+            // "/ai/consult" -> cần đăng nhập
             "/ai/related-products/**",
             "/tracking/**",
     };
@@ -59,12 +60,12 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .authorizeHttpRequests((authorize) -> authorize
+                .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(PUBLIC_ANY_METHOD).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
-                        .requestMatchers("/brands/**", "/categories/**", "/products/**").hasRole("MANAGER")  // POST/PUT/PATCH/DELETE
+                        .requestMatchers("/brands/**", "/categories/**", "/products/**").hasRole("MANAGER")
                         .anyRequest().authenticated())
-                .oauth2ResourceServer((oauth2) -> oauth2
+                .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwtConfigurer -> jwtConfigurer
                                 .decoder(jwtDecoderConfig)
                                 .jwtAuthenticationConverter(jwtAuthenticationConverter()))
@@ -72,8 +73,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(jwtAccessDeniedHandler))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
-                        .accessDeniedHandler(jwtAccessDeniedHandler)
-                );
+                        .accessDeniedHandler(jwtAccessDeniedHandler));
 
         return http.build();
     }
@@ -81,10 +81,15 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(
+
+        configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:5173",
-                "http://127.0.0.1:5173"
+                "http://127.0.0.1:5173",
+                "http://localhost:*",
+                "http://127.0.0.1:*",
+                "https://*.ngrok-free.dev"
         ));
+
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
