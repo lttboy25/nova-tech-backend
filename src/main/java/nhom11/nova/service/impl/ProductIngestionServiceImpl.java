@@ -3,8 +3,10 @@ package nhom11.nova.service.impl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.entity.Product;
+import nhom11.nova.entity.Review;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.repository.ProductRepository;
+import nhom11.nova.repository.ReviewRepository;
 import nhom11.nova.service.ProductEnrichmentService;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -79,6 +81,8 @@ public class ProductIngestionServiceImpl {
         String text = p.getName()
                 + ". Loại: " + (p.getCategory() != null ? p.getCategory().getCategoryName() : "")
                 + ". Thương hiệu: " + (p.getBrand() != null ? p.getBrand().getBrandName() : "")
+                + ". Thông số kỹ thuật: " + (p.getSpecifications() != null ? p.getSpecifications() : "")
+                + ". Giá: " + (p.getPrice() != null ? p.getPrice().toString() : "")
                 + ". " + Objects.toString(p.getDescription(), "")
                 + ". " + enrichment.enrich(p);
 
