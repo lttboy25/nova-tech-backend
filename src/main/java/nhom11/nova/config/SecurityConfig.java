@@ -41,7 +41,6 @@ public class SecurityConfig {
             "/auth/forgot-password",
             "/auth/verify-otp",
             "/search/**",
-            // "/ai/consult" -> cần đăng nhập
             "/ai/related-products/**",
             "/tracking/**",
     };
@@ -87,7 +86,8 @@ public class SecurityConfig {
                 "http://127.0.0.1:5173",
                 "http://localhost:*",
                 "http://127.0.0.1:*",
-                "https://*.ngrok-free.dev"
+                "https://*.ngrok-free.dev",
+                "https://nova-tech-shop-six.vercel.app/"
         ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH"));

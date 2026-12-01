@@ -37,3 +37,5 @@ uploads/
 .env
 
 *.py
+.env.*
+!.env.example
