@@ -17,6 +17,7 @@ import nhom11.nova.repository.BrandRepository;
 import nhom11.nova.repository.CategoryRepository;
 import nhom11.nova.repository.OrderDetailRepository;
 import nhom11.nova.repository.ProductRepository;
+import nhom11.nova.repository.ReviewRepository;
 import nhom11.nova.service.ProductService;
 import nhom11.nova.util.ProductSpecUtil;
 import org.springframework.context.ApplicationEventPublisher;
@@ -52,6 +53,7 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
     private final ApplicationEventPublisher events;
     private final OrderDetailRepository orderDetailRepository;
+    private final ReviewRepository reviewRepository;
 
     @Override
     @Transactional
@@ -198,6 +200,11 @@ public class ProductServiceImpl implements ProductService {
             throw new AppException(ErrorCode.PRODUCT_NOT_FOUND);
         }
 
+        // Điểm đánh giá: [AVG, COUNT]; chưa có đánh giá -> averageRating = null
+        Object[] stats = reviewRepository.ratingStats(productId).stream().findFirst().orElse(new Object[]{null, 0L});
+        Double average = stats[0] == null ? null : Math.round(((Number) stats[0]).doubleValue() * 10) / 10.0;
+        long reviewCount = stats[1] == null ? 0 : ((Number) stats[1]).longValue();
+
         return ProductDetailResponse.builder()
                 .productId(product.getProductId())
                 .name(product.getName())
@@ -223,6 +230,8 @@ public class ProductServiceImpl implements ProductService {
                                 .build())
                         .toList())
                 .specifications(ProductSpecUtil.fromJson(product.getSpecifications()))
+                .averageRating(average)
+                .reviewCount(reviewCount)
                 .createdAt(product.getCreatedAt())
                 .build();
     }

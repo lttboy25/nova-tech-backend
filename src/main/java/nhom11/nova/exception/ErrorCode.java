@@ -129,7 +129,13 @@ public enum ErrorCode {
     // AI (22xx)
     AI_DRAFT_NOT_FOUND(2201, "Order draft not found or already processed", HttpStatus.CONFLICT),
     AI_DRAFT_STALE(2202, "Price changed since the draft was prepared, please prepare again", HttpStatus.CONFLICT),
-    AI_RATE_LIMITED(2203, "Too many AI requests, please slow down", HttpStatus.TOO_MANY_REQUESTS);
+    AI_RATE_LIMITED(2203, "Too many AI requests, please slow down", HttpStatus.TOO_MANY_REQUESTS),
+
+    // Review (23xx)
+    REVIEW_NOT_FOUND(2301, "Không tìm thấy đánh giá", HttpStatus.NOT_FOUND),
+    REVIEW_ALREADY_EXISTS(2302, "Bạn đã đánh giá sản phẩm này, hãy sửa đánh giá cũ", HttpStatus.CONFLICT),
+    REVIEW_NOT_PURCHASED(2303, "Bạn cần mua và nhận sản phẩm này trước khi đánh giá", HttpStatus.FORBIDDEN),
+    REVIEW_ACCESS_DENIED(2304, "Bạn không có quyền thao tác với đánh giá này", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;

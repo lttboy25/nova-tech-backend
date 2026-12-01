@@ -47,7 +47,8 @@ public class SecurityConfig {
     };
 
     private final String[] PUBLIC_GET = {
-            "/categories", "/categories/**", "/brands", "/brands/**", "/products/**"
+            "/categories", "/categories/**", "/brands", "/brands/**", "/products/**",
+            "/reviews/product/**"   // xem đánh giá: công khai; viết/sửa/xóa cần đăng nhập
     };
 
     private final UserDetailServiceCustomizeImpl userDetailsService;
