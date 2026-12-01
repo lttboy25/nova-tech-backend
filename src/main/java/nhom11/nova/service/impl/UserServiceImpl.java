@@ -11,6 +11,10 @@ import nhom11.nova.enums.UserRole;
 import nhom11.nova.enums.UserStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
+import nhom11.nova.repository.AuditLogRepository;
+import nhom11.nova.repository.OrderRepository;
+import nhom11.nova.repository.PasswordResetOtpRepository;
+import nhom11.nova.repository.RefreshTokenRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.service.CloudinaryService;
 import nhom11.nova.service.RefreshTokenService;
@@ -38,6 +42,10 @@ public class UserServiceImpl implements UserService {
     private final CloudinaryUtil cloudinaryUtil;
     private final CloudinaryService cloudinaryService;
     private final RefreshTokenService refreshTokenService;
+    private final OrderRepository orderRepository;
+    private final AuditLogRepository auditLogRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetOtpRepository passwordResetOtpRepository;
     private static final String AVATAR_FOLDER = "avatars/";
 
     @Override
@@ -141,6 +149,35 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
 
         return toResponse(user);
+    }
+
+    /**
+     * Xóa tài khoản (chỉ Manager gọi).
+     * - Không xóa chính mình, không xóa tài khoản MANAGER (giống quy tắc khóa tài khoản ở FE).
+     * - Tài khoản đã có đơn hàng (kể cả đơn đã hủy) -> không xóa, vì đơn/hóa đơn cần giữ lịch sử. Hãy khóa thay vì xóa.
+     * - Nhật ký cũ của người này được giữ lại nhưng bỏ liên kết (user_id = NULL).
+     * - Giỏ hàng bị xóa theo (User.cart có CascadeType.ALL), refresh token và OTP đặt lại mật khẩu bị xóa.
+     * Tên hàm bắt đầu bằng "delete" nên AuditLogAspect tự ghi nhật ký DELETE cho Manager thực hiện.
+     */
+    @Override
+    @Transactional
+    public void deleteUser(UUID id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        User current = getCurrentUser();
+        if (user.getId().equals(current.getId()) || user.getRole() == UserRole.MANAGER) {
+            throw new AppException(ErrorCode.CANNOT_DELETE_USER);
+        }
+
+        if (orderRepository.existsByUser_Id(user.getId())) {
+            throw new AppException(ErrorCode.USER_HAS_ORDERS);
+        }
+
+        auditLogRepository.detachUser(user.getId());
+        refreshTokenRepository.deleteAllByUserId(user.getId());
+        passwordResetOtpRepository.deleteByEmail(user.getEmail());
+        userRepository.delete(user);
     }
 
     @Override

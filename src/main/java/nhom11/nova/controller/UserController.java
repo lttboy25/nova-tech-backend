@@ -56,6 +56,14 @@ public class UserController {
         return Response.success("Kích hoạt tài khoản thành công", result);
     }
 
+    // Xóa tài khoản khách hàng chưa có đơn hàng (409 nếu đã có đơn, 403 nếu là chính mình / tài khoản quản lý)
+    @PreAuthorize("hasRole('MANAGER')")
+    @DeleteMapping("/{id}")
+    public Response<Void> deleteUser(@PathVariable UUID id) {
+        userService.deleteUser(id);
+        return Response.success("Xóa tài khoản thành công", null);
+    }
+
     // Khi test, dùng câu lệnh này trong MySQL để lấy UUID:
     // SELECT BIN_TO_UUID(user_id) AS user_id FROM users LIMIT 1;
     @PreAuthorize("hasRole('MANAGER')")

@@ -21,4 +21,7 @@ public interface UserService {
     UserProfileResponse getUserById(UUID id);
 
     Page<UserProfileResponse> getUsers(String keyword, UserRole role, int page, int size);
+
+    /** Manager xóa tài khoản khách hàng chưa có đơn hàng nào. */
+    void deleteUser(UUID id);
 }

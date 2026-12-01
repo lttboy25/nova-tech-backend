@@ -20,6 +20,8 @@ public enum ErrorCode {
     INVALID_PASSWORD(1103, "Password is incorrect", HttpStatus.BAD_REQUEST),
     USER_INACTIVE(1104, "Account has been deactivated", HttpStatus.FORBIDDEN),
     CANNOT_UPDATE_SELF_STATUS(1105, "You cannot change your own account status", HttpStatus.FORBIDDEN),
+    USER_HAS_ORDERS(1106, "Tài khoản đã có đơn hàng nên không thể xóa. Hãy khóa tài khoản thay vì xóa", HttpStatus.CONFLICT),
+    CANNOT_DELETE_USER(1107, "Không thể xóa tài khoản của chính mình hoặc tài khoản quản lý", HttpStatus.FORBIDDEN),
 
     // OTP / Email (12xx)
     OTP_INVALID(1201, "OTP is invalid or expired", HttpStatus.BAD_REQUEST),

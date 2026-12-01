@@ -33,6 +33,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final ReceiptRepository receiptRepository;
+    private final OrderMailServiceImpl orderMailService;
 
     @Override
     public PaymentResponse createPayment(PaymentCreateRequest request) {
@@ -56,7 +57,12 @@ public class PaymentServiceImpl implements PaymentService {
                 .paymentMethod(request.getPaymentMethod())
                 .build();
 
-        return toResponse(paymentRepository.save(payment));
+        Payment saved = paymentRepository.save(payment);
+        // COD: đặt hàng xong (thanh toán khi nhận hàng) -> gửi email xác nhận đơn ngay
+        if (saved.getPaymentMethod() == PaymentMethod.CASH) {
+            orderMailService.sendOrderConfirmation(order.getOrderId(), saved);
+        }
+        return toResponse(saved);
     }
 
     @Override
@@ -85,6 +91,8 @@ public class PaymentServiceImpl implements PaymentService {
 
         if (saved.getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
             generateReceiptIfAbsent(saved);
+            // Thẻ tín dụng thanh toán thành công -> gửi email xác nhận đơn (đã thanh toán)
+            orderMailService.sendOrderConfirmation(saved.getOrder().getOrderId(), saved);
         }
 
         return toResponse(saved);

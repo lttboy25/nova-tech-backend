@@ -15,4 +15,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, UUID>,
         JpaSpecificationExecutor<AuditLog> {
 
     Page<AuditLog> findByIpAddress(String ipAddress, Pageable pageable);
+
+    // Xóa tài khoản: giữ lại nhật ký nhưng bỏ liên kết tới người dùng (user_id = NULL)
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("UPDATE AuditLog a SET a.user = null WHERE a.user.id = :userId")
+    int detachUser(@org.springframework.data.repository.query.Param("userId") UUID userId);
 }

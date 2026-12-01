@@ -26,6 +26,9 @@ import java.util.UUID;
 public interface OrderRepository extends JpaRepository<Order, String>, JpaSpecificationExecutor<Order> {
     int countOrderByOrderIdStartsWith(String orderId);
 
+    // Tài khoản đã có đơn hàng (mọi trạng thái, kể cả đã hủy) -> không được xóa
+    boolean existsByUser_Id(UUID userId);
+
     Page<Order> getAllByUserAndStatus(User user, OrderStatus status, Pageable pageable);
 
     List<Order> findAllByOrderIdIn(Collection<String> orderIds);
