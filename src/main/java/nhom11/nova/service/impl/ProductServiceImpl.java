@@ -18,6 +18,7 @@ import nhom11.nova.repository.CategoryRepository;
 import nhom11.nova.repository.OrderDetailRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.ProductService;
+import nhom11.nova.util.ProductSpecUtil;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -75,6 +76,7 @@ public class ProductServiceImpl implements ProductService {
         Product product = Product.builder()
                 .name(name)
                 .description(request.description())
+                .specifications(ProductSpecUtil.toJson(request.specifications()))
                 .price(request.price())
                 .stock(request.stock())
                 .status(ProductStatus.ACTIVE)
@@ -115,6 +117,9 @@ public class ProductServiceImpl implements ProductService {
 
         product.setName(name);
         product.setDescription(request.description());
+        if (request.specifications() != null) {
+            product.setSpecifications(ProductSpecUtil.toJson(request.specifications()));
+        }
         product.setPrice(request.price());
         product.setStock(request.stock());
         syncStockStatus(product);
@@ -217,6 +222,7 @@ public class ProductServiceImpl implements ProductService {
                                 .publicId(img.getPublicId())
                                 .build())
                         .toList())
+                .specifications(ProductSpecUtil.fromJson(product.getSpecifications()))
                 .createdAt(product.getCreatedAt())
                 .build();
     }

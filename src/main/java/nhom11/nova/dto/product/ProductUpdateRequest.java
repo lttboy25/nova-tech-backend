@@ -7,6 +7,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 /**
  * MODULE 9 — sửa sản phẩm: chỉ 4 trường name/description/price/stock.
@@ -26,5 +27,8 @@ public record ProductUpdateRequest(
 
         @NotNull(message = "Tồn kho không được để trống")
         @PositiveOrZero(message = "Tồn kho phải >= 0")
-        Integer stock
+        Integer stock,
+
+        // null = giữ nguyên thông số cũ; {} = xóa hết thông số
+        Map<String, String> specifications
 ) {}

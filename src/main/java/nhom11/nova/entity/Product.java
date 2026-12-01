@@ -32,6 +32,9 @@ public class Product {
 
     private String description;
 
+    @Column(name = "specifications", columnDefinition = "TEXT")
+    private String specifications;
+
     private BigDecimal price;
 
     @Builder.Default

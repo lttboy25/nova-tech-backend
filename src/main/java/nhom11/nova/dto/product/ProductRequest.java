@@ -3,6 +3,7 @@ package nhom11.nova.dto.product;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -28,5 +29,8 @@ public record ProductRequest(
         UUID brandId,
 
         @NotNull(message = "categoryId không được để trống")
-        UUID categoryId
+        UUID categoryId,
+
+        // Không bắt buộc: {"CPU": "Intel Core i5", "RAM": "16 GB"}
+        Map<String, String> specifications
 ) {}

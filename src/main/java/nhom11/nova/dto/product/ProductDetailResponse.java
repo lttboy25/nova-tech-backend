@@ -13,6 +13,7 @@ import nhom11.nova.enums.ProductStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /*
@@ -35,5 +36,6 @@ public class ProductDetailResponse {
     private BrandSummaryResponse brand;
     private CategorySummaryResponse category;
     private List<ProductImageResponse> images;
+    private Map<String, String> specifications;   // thông số kỹ thuật, rỗng nếu chưa có
     private LocalDateTime createdAt;
 }
