@@ -95,6 +95,14 @@ public class ShippingServiceImpl implements ShippingService {
             ensureOrderNotCancelled(shipping.getOrder());
         }
 
+        // Bắt đầu giao: đơn hàng phải được Manager xác nhận (CONFIRMED) trước,
+        // không cho nhảy thẳng từ "Chờ xử lý" sang "Đang giao" (luồng PENDING -> CONFIRMED -> SHIPPING)
+        if (next == ShippingStatus.SHIPPING && shipping.getOrder().getStatus() == OrderStatus.PENDING) {
+            throw new AppException(ErrorCode.SHIPPING_INVALID_TRANSITION,
+                    "Đơn hàng " + shipping.getOrder().getOrderId()
+                            + " chưa được xác nhận. Vui lòng xác nhận đơn hàng trước khi giao");
+        }
+
         if (!shipping.canTransitionTo(next)) {
             throw new AppException(ErrorCode.SHIPPING_INVALID_TRANSITION,
                     "Không thể chuyển trạng thái giao hàng từ " + shipping.getStatus() + " sang " + next
@@ -147,9 +155,9 @@ public class ShippingServiceImpl implements ShippingService {
     private void syncOrderAfterShippingUpdate(Shipping shipping) {
         Order order = shipping.getOrder();
         // Bắt đầu giao -> đơn chuyển sang SHIPPING (khách không còn hủy được đơn đang giao)
+         // Chỉ đồng bộ từ CONFIRMED (đơn PENDING đã bị chặn ở updateStatus)
          if (shipping.getStatus() == ShippingStatus.SHIPPING
-                                 && (order.getStatus() == nhom11.nova.enums.OrderStatus.PENDING
-                                     || order.getStatus() == nhom11.nova.enums.OrderStatus.CONFIRMED)) {
+                                 && order.getStatus() == nhom11.nova.enums.OrderStatus.CONFIRMED) {
              order.setStatus(nhom11.nova.enums.OrderStatus.SHIPPING);
              orderRepository.save(order);
          }

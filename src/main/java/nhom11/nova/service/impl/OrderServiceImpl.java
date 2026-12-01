@@ -5,7 +5,9 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
 import nhom11.nova.enums.OrderStatus;
+import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.enums.ProductStatus;
+import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.mapper.OrderDetailMapper;
@@ -142,10 +144,17 @@ public class OrderServiceImpl implements OrderService {
         if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
             throw new AppException(ErrorCode.ORDER_INVALID_STATE);
         }
+        // Đơn đã thanh toán (thẻ) thì khách không tự hủy được: hệ thống chưa có quy trình hoàn tiền,
+        // khách liên hệ cửa hàng để Manager hủy đơn và hoàn tiền ngoài hệ thống.
+        if (order.getPayment() != null && order.getPayment().getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
+            throw new AppException(ErrorCode.ORDER_INVALID_STATE,
+                    "Đơn hàng đã được thanh toán. Vui lòng liên hệ cửa hàng để hủy đơn và hoàn tiền");
+        }
         order.cancel();
 
         order.getOrderDetails()
                 .forEach(orderDetail -> orderDetail.getProduct().updateStock(orderDetail.getQuantity()));
+        cancelShipping(order);   // khách hủy đơn -> vận đơn đang chờ cũng bị hủy
     }
 
     @Override
@@ -221,6 +230,10 @@ public class OrderServiceImpl implements OrderService {
         }
 
         order.setStatus(newStatus);
+        if (newStatus == OrderStatus.CANCELLED) {
+            restoreStock(order);   // Manager hủy đơn -> hoàn kho giống khi khách tự hủy
+            cancelShipping(order); // và hủy luôn vận đơn đang chờ
+        }
 
         return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
@@ -259,12 +272,43 @@ public class OrderServiceImpl implements OrderService {
             }
 
             order.setStatus(requestDTO.getNewStatus());
+            if (requestDTO.getNewStatus() == OrderStatus.CANCELLED) {
+                restoreStock(order);   // hủy hàng loạt cũng hoàn kho; lỗi giữa chừng -> rollback toàn bộ
+                cancelShipping(order);
+            }
         });
 
         return orderRepository.saveAll(orders)
                 .stream()
                 .map(orderMapper::toOrderSummaryResponseDTO)
                 .toList();
+    }
+
+    /**
+     * Cộng lại tồn kho cho từng sản phẩm trong đơn khi Manager hủy đơn.
+     * Khóa dòng sản phẩm (giống lúc đặt hàng) để không lệch kho khi có khách đang đặt cùng lúc.
+     * Chỉ gọi khi đơn chuyển từ PENDING/CONFIRMED sang CANCELLED (isValidTransition đã đảm bảo),
+     * nên mỗi đơn chỉ được hoàn kho một lần.
+     */
+    private void restoreStock(Order order) {
+        order.getOrderDetails().forEach(detail -> {
+            Product product = productRepository.findByIdForUpdate(detail.getProduct().getProductId())
+                    .orElse(detail.getProduct());
+            product.updateStock(detail.getQuantity());
+        });
+    }
+
+    /**
+     * Hủy vận đơn đi kèm khi đơn hàng bị hủy (khách hoặc Manager).
+     * Đơn chỉ hủy được ở PENDING/CONFIRMED nên vận đơn lúc này vẫn PENDING -> chuyển sang CANCELLED.
+     * Đơn chưa có vận đơn (tạo vận đơn lỗi) hoặc vận đơn đã ở trạng thái cuối thì bỏ qua.
+     * Vận đơn là entity đang được quản lý trong cùng giao dịch nên không cần gọi save().
+     */
+    private void cancelShipping(Order order) {
+        Shipping shipping = order.getShipping();
+        if (shipping != null && shipping.canTransitionTo(ShippingStatus.CANCELLED)) {
+            shipping.updateStatus(ShippingStatus.CANCELLED);
+        }
     }
 
     @Override

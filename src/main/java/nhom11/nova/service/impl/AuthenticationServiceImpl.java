@@ -243,8 +243,40 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         @Override
         public void logout(LogoutRequest request) {
+                // Xác định người dùng TRƯỚC khi thu hồi token (token hợp lệ, chưa hết hạn)
+                User user = findUserQuietly(request.getAccessToken());
+                if (user == null) user = findUserQuietly(request.getRefreshToken());
+
                 revokeQuietly(request.getAccessToken(), false);
                 revokeQuietly(request.getRefreshToken(), true);
+
+                // Ghi nhật ký đăng xuất (giống đăng nhập). Lỗi ghi log không được làm hỏng việc đăng xuất.
+                if (user != null) {
+                        try {
+                                auditLogRepository.save(AuditLog.builder()
+                                        .user(user)
+                                        .action(AuditAction.LOGOUT)
+                                        .entityName("User")
+                                        .description("User logged out")
+                                        .ipAddress(RequestUtils.getClientIp())
+                                        .build());
+                        } catch (Exception ignored) {
+                        }
+                }
+        }
+
+        // Lấy người dùng từ token. Access token: subject = email; refresh token: subject = userId.
+        // Token giả / hết hạn / không đọc được -> null.
+        private User findUserQuietly(String token) {
+                try {
+                        if (token == null || !jwtServiceImpl.verifyToken(token)) return null;
+                        String subject = com.nimbusds.jwt.SignedJWT.parse(token).getJWTClaimsSet().getSubject();
+                        if (subject == null) return null;
+                        if (subject.contains("@")) return userRepository.findByEmail(subject).orElse(null);
+                        return userRepository.findById(java.util.UUID.fromString(subject)).orElse(null);
+                } catch (Exception e) {
+                        return null;
+                }
         }
 
         private void revokeQuietly(String token, boolean isRefresh) {

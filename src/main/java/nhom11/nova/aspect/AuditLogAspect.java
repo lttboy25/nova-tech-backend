@@ -23,7 +23,8 @@ public class AuditLogAspect {
     @Around("execution(* nhom11.nova..service.*.create*(..)) || " +
             "execution(* nhom11.nova..service.*.update*(..)) || " +
             "execution(* nhom11.nova..service.*.delete*(..)) || " +
-            "execution(* nhom11.nova..service.*.remove*(..))")
+            "execution(* nhom11.nova..service.*.remove*(..)) || " +
+            "execution(* nhom11.nova..service.*.cancel*(..))")   // hủy đơn hàng (OrderService.cancelOrder)
     public Object logAllMutations(ProceedingJoinPoint joinPoint) throws Throwable {
         // Nếu service ném AppException thì dừng ở đây -> không ghi log cho thao tác thất bại
         Object result = joinPoint.proceed();
@@ -37,7 +38,7 @@ public class AuditLogAspect {
                     .user(userService.getCurrentUser())
                     // "CategoryServiceImpl" -> "Category"
                     .entityName(className.replace("ServiceImpl", "").replace("Service", ""))
-                    .description(methodName + " executed")
+                    .description(describe(methodName, joinPoint.getArgs()))
                     .ipAddress(RequestUtils.getClientIp())
                     .build();
 
@@ -49,6 +50,15 @@ public class AuditLogAspect {
         return result;
     }
 
+    // Hủy đơn: ghi rõ mã đơn để tra cứu; các thao tác khác giữ mô tả như cũ
+    private String describe(String methodName, Object[] args) {
+        if (methodName.equals("cancelOrder") && args != null && args.length >= 2) {
+            return "cancelOrder executed: " + args[1];
+        }
+        return methodName + " executed";
+    }
+
+    // cancel* không có AuditAction riêng -> xếp vào UPDATE (đổi trạng thái đơn sang CANCELLED)
     private AuditAction resolveAction(String methodName) {
         String lower = methodName.toLowerCase();
         if (lower.startsWith("create"))
