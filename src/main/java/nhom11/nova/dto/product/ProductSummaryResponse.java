@@ -33,5 +33,6 @@ public class ProductSummaryResponse {
     private String brandName;
     private String categoryName;
     private String primaryImageUrl;
+    private boolean hasVariants;   // true: khách phải vào trang chi tiết chọn biến thể; price là giá thấp nhất
     private LocalDateTime createdAt;
 }

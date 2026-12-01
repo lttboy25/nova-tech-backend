@@ -32,6 +32,7 @@ public class Product {
 
     private String description;
 
+    // Thông số kỹ thuật lưu dạng JSON {"Tên thông số": "Giá trị"}, giữ nguyên thứ tự hiển thị
     @Column(name = "specifications", columnDefinition = "TEXT")
     private String specifications;
 
@@ -39,6 +40,12 @@ public class Product {
 
     @Builder.Default
     private Integer stock = 0;
+
+    // Số biến thể đang bán (màu, dung lượng...). > 0 thì khách phải chọn biến thể khi mua;
+    // lưu sẵn để trang danh sách biết mà không phải đếm lại.
+    @Builder.Default
+    @Column(name = "variant_count", columnDefinition = "INT NOT NULL DEFAULT 0")
+    private Integer variantCount = 0;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -77,6 +84,10 @@ public class Product {
         }
 
         this.stock += quantity;
+    }
+
+    public boolean hasVariants() {
+        return variantCount != null && variantCount > 0;
     }
 
     public void activate() {

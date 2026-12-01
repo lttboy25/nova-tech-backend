@@ -17,4 +17,5 @@ import java.util.UUID;
 public class OrderBuyNowRequestDTO {
     private UUID productId;
     private Integer quantity;
+    private UUID variantId;   // bắt buộc nếu sản phẩm có biến thể
 }

@@ -23,4 +23,6 @@ public class OrderDetailResponseDTO {
 
     private UUID productId;
     private String name;
+    private UUID variantId;
+    private String variantName;   // null nếu sản phẩm không có biến thể
 }

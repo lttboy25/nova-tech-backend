@@ -15,6 +15,7 @@ import nhom11.nova.mapper.OrderMapper;
 import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.OrderRepository;
 import nhom11.nova.repository.ProductRepository;
+import nhom11.nova.repository.ProductVariantRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.repository.specification.OrderSpecification;
 import nhom11.nova.service.OrderService;
@@ -43,6 +44,32 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
     private final ProductRepository productRepository;
+    private final ProductVariantRepository variantRepository;
+
+    /**
+     * Khóa dòng và kiểm tra biến thể của một dòng hàng. Trả null nếu sản phẩm bán không theo biến thể.
+     * Sản phẩm đã có biến thể mà dòng hàng chưa chọn (giỏ cũ) -> yêu cầu khách chọn lại.
+     */
+    private ProductVariant lockVariant(Product product, ProductVariant chosen, int quantity) {
+        if (chosen == null) {
+            if (product.hasVariants()) {
+                throw new AppException(ErrorCode.VARIANT_REQUIRED,
+                        "Vui lòng chọn phiên bản cho sản phẩm \"" + product.getName() + "\"");
+            }
+            return null;
+        }
+        ProductVariant v = variantRepository.findByIdForUpdate(chosen.getVariantId())
+                .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+        if (!Boolean.TRUE.equals(v.getActive())) {
+            throw new AppException(ErrorCode.VARIANT_NOT_FOUND,
+                    "Phiên bản \"" + v.getName() + "\" của " + product.getName() + " không còn được bán");
+        }
+        if (quantity > v.getStock()) {
+            throw new AppException(ErrorCode.INSUFFICIENT_STOCK,
+                    "Phiên bản \"" + v.getName() + "\" chỉ còn " + v.getStock() + " sản phẩm");
+        }
+        return v;
+    }
 
     private String generateOrderId(){
         String date = LocalDateTime.now()
@@ -106,6 +133,7 @@ public class OrderServiceImpl implements OrderService {
             if (item.getQuantity() > product.getStock()) {
                 throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
             }
+            lockVariant(product, item.getVariant(), item.getQuantity());
         }
 
         Order order = Order.builder()
@@ -114,11 +142,20 @@ public class OrderServiceImpl implements OrderService {
                 .build();
 
         cartItemsSelected.forEach(item -> {
-            OrderDetail orderDetail = orderDetailMapper.toOrderDetail(item);
+            ProductVariant variant = item.getVariant();
+            // Đơn giá chốt theo giá hiện tại: của biến thể nếu có, không thì của sản phẩm
+            OrderDetail orderDetail = OrderDetail.builder()
+                    .product(item.getProduct())
+                    .variant(variant)
+                    .variantName(variant != null ? variant.getName() : null)
+                    .quantity(item.getQuantity())
+                    .unitPrice(variant != null ? variant.getPrice() : item.getProduct().getPrice())
+                    .build();
             orderDetail.calculateSubtotal();
 
             order.addOrderDetail(orderDetail);
             item.getProduct().updateStock(-item.getQuantity());
+            if (variant != null) variant.updateStock(-item.getQuantity());
             cart.removeItem(item);
             // aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
         });
@@ -152,8 +189,7 @@ public class OrderServiceImpl implements OrderService {
         }
         order.cancel();
 
-        order.getOrderDetails()
-                .forEach(orderDetail -> orderDetail.getProduct().updateStock(orderDetail.getQuantity()));
+        restoreStock(order);     // cộng lại kho sản phẩm và biến thể
         cancelShipping(order);   // khách hủy đơn -> vận đơn đang chờ cũng bị hủy
     }
 
@@ -294,7 +330,13 @@ public class OrderServiceImpl implements OrderService {
         order.getOrderDetails().forEach(detail -> {
             Product product = productRepository.findByIdForUpdate(detail.getProduct().getProductId())
                     .orElse(detail.getProduct());
-            product.updateStock(detail.getQuantity());
+            ProductVariant variant = detail.getVariant() == null ? null
+                    : variantRepository.findByIdForUpdate(detail.getVariant().getVariantId()).orElse(null);
+            if (variant != null) variant.updateStock(detail.getQuantity());
+            // Biến thể đã ngừng bán không tính vào tồn kho của sản phẩm (= tổng biến thể đang bán)
+            if (variant == null || Boolean.TRUE.equals(variant.getActive())) {
+                product.updateStock(detail.getQuantity());
+            }
         });
     }
 
@@ -323,13 +365,21 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
         if (product.getStatus() == ProductStatus.INACTIVE) throw new AppException(ErrorCode.PRODUCT_DELETED);
         if (product.getStock() < req.getQuantity()) throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
+        ProductVariant chosen = req.getVariantId() == null ? null
+                : variantRepository.findById(req.getVariantId())
+                        .filter(v -> v.getProduct().getProductId().equals(product.getProductId()))
+                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+        ProductVariant variant = lockVariant(product, chosen, req.getQuantity());
 
         Order order = Order.builder().orderId(generateOrderId()).user(user).build();
         OrderDetail detail = OrderDetail.builder()
-                .product(product).quantity(req.getQuantity()).unitPrice(product.getPrice()).build();
+                .product(product).variant(variant).variantName(variant != null ? variant.getName() : null)
+                .quantity(req.getQuantity())
+                .unitPrice(variant != null ? variant.getPrice() : product.getPrice()).build();
         detail.calculateSubtotal();
         order.addOrderDetail(detail);
         product.updateStock(-req.getQuantity());
+        if (variant != null) variant.updateStock(-req.getQuantity());
         order.calculateTotal();
 
 //        aiEvents.interaction(product.getProductId(), InteractionType.ORDER);

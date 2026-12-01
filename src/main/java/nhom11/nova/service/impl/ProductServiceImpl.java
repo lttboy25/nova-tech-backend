@@ -54,6 +54,7 @@ public class ProductServiceImpl implements ProductService {
     private final ApplicationEventPublisher events;
     private final OrderDetailRepository orderDetailRepository;
     private final ReviewRepository reviewRepository;
+    private final ProductVariantHelper variantHelper;
 
     @Override
     @Transactional
@@ -87,6 +88,11 @@ public class ProductServiceImpl implements ProductService {
                 .build();
 
         Product saved = productRepository.save(product);
+        if (request.variants() != null && !request.variants().isEmpty()) {
+            variantHelper.apply(saved, request.variants());   // tính lại giá / tồn kho theo biến thể
+            syncStockStatus(saved);
+            saved = productRepository.save(saved);
+        }
         events.publishEvent(new ProductChangedEvent(saved.getProductId()));
         return toResponse(saved);
     }
@@ -124,6 +130,8 @@ public class ProductServiceImpl implements ProductService {
         }
         product.setPrice(request.price());
         product.setStock(request.stock());
+        variantHelper.apply(product, request.variants());
+        variantHelper.recalc(product);   // có biến thể: giá / tồn kho lấy từ biến thể, bỏ qua số nhập tay
         syncStockStatus(product);
 
         Product saved = productRepository.save(product);
@@ -168,6 +176,9 @@ public class ProductServiceImpl implements ProductService {
 
         if (product.getStatus() == ProductStatus.INACTIVE) {
             throw new AppException(ErrorCode.PRODUCT_DELETED);
+        }
+        if (product.hasVariants()) {
+            throw new AppException(ErrorCode.VARIANT_STOCK_MANAGED);
         }
 
         int delta = request.getType() == StockAjustmentType.SALE
@@ -232,6 +243,7 @@ public class ProductServiceImpl implements ProductService {
                 .specifications(ProductSpecUtil.fromJson(product.getSpecifications()))
                 .averageRating(average)
                 .reviewCount(reviewCount)
+                .variants(variantHelper.list(product.getProductId(), isCurrentUserManager()))
                 .createdAt(product.getCreatedAt())
                 .build();
     }
@@ -329,6 +341,7 @@ public class ProductServiceImpl implements ProductService {
                 .brandName(p.getBrand().getBrandName())
                 .categoryName(p.getCategory().getCategoryName())
                 .primaryImageUrl(primaryImageUrl)
+                .hasVariants(p.hasVariants())
                 .createdAt(p.getCreatedAt())
                 .build();
     }
