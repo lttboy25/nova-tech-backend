@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import nhom11.nova.dto.variant.VariantResponse;
 import java.util.UUID;
 
 /*
@@ -38,6 +39,7 @@ public class ProductDetailResponse {
     private List<ProductImageResponse> images;
     private Map<String, String> specifications;
     private Double averageRating;   // điểm đánh giá trung bình (1 chữ số thập phân), null nếu chưa có
-    private long reviewCount;       // tổng số đánh giá   // thông số kỹ thuật, rỗng nếu chưa có
+    private long reviewCount;       // tổng số đánh giá
+    private List<VariantResponse> variants;   // rỗng nếu sản phẩm không có biến thể   // thông số kỹ thuật, rỗng nếu chưa có
     private LocalDateTime createdAt;
 }

@@ -54,6 +54,10 @@ public enum ErrorCode {
     INVALID_IMAGE_FILE(1508, "Only JPEG, PNG, WEBP images are accepted", HttpStatus.BAD_REQUEST),
     IMAGE_TOO_LARGE(1509, "Image exceeds the 5MB limit", HttpStatus.PAYLOAD_TOO_LARGE),
     IMAGE_UPLOAD_FAILED(1510, "Image upload failed", HttpStatus.INTERNAL_SERVER_ERROR),
+    VARIANT_NOT_FOUND(1512, "Không tìm thấy phiên bản sản phẩm", HttpStatus.NOT_FOUND),
+    VARIANT_REQUIRED(1513, "Vui lòng chọn phiên bản (màu, dung lượng...) trước khi thêm vào giỏ", HttpStatus.BAD_REQUEST),
+    VARIANT_INVALID(1514, "Thông tin biến thể không hợp lệ", HttpStatus.BAD_REQUEST),
+    VARIANT_STOCK_MANAGED(1515, "Sản phẩm có biến thể: hãy cập nhật tồn kho từng biến thể trong trang sửa sản phẩm", HttpStatus.BAD_REQUEST),
     PRODUCT_NOT_DELETED(1511, "Product is not deleted, nothing to restore", HttpStatus.CONFLICT),
 
     // Cart (16xx)

@@ -36,8 +36,19 @@ public class CartItem {
     @JoinColumn(name = "product_id")
     private Product product;
 
+    // Biến thể khách đã chọn (null nếu sản phẩm không có biến thể)
+    @ManyToOne
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
+
+    /** Tồn kho áp dụng cho dòng này: của biến thể nếu có, không thì của sản phẩm */
+    public int availableStock() {
+        Integer s = variant != null ? variant.getStock() : product.getStock();
+        return s == null ? 0 : s;
+    }
+
     public void increaseQuantity() {
-        if(product.getStock() >= quantity+1)
+        if(availableStock() >= quantity+1)
             this.quantity++;
     }
 

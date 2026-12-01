@@ -78,6 +78,7 @@ public class OrderMailServiceImpl {
                     : nvl(d.getUnitPrice(), BigDecimal.ZERO).multiply(BigDecimal.valueOf(d.getQuantity()));
             subtotal = subtotal.add(line);
             sb.append(i++).append(". ").append(d.getProduct() != null ? d.getProduct().getName() : "Sản phẩm")
+                    .append(d.getVariantName() != null ? " (" + d.getVariantName() + ")" : "")
                     .append("\n   ").append(d.getQuantity()).append(" x ").append(money(d.getUnitPrice()))
                     .append(" = ").append(money(line)).append("\n");
         }

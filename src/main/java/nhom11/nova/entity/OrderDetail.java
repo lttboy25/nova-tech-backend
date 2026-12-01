@@ -38,6 +38,15 @@ public class OrderDetail {
     @JoinColumn(name = "product_id")
     private Product product;
 
+    // Biến thể đã mua (null nếu sản phẩm không có biến thể)
+    @ManyToOne
+    @JoinColumn(name = "variant_id")
+    private ProductVariant variant;
+
+    // Chụp lại tên biến thể lúc đặt ("Đen / 32GB") để đơn cũ vẫn đúng khi Manager đổi tên biến thể
+    @Column(name = "variant_name", length = 150)
+    private String variantName;
+
     public BigDecimal calculateSubtotal() {
         this.subtotal = unitPrice.multiply(
                 BigDecimal.valueOf(quantity)

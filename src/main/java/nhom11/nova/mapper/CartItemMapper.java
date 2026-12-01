@@ -14,11 +14,18 @@ import org.mapstruct.Mapping;
 public interface CartItemMapper {
     @Mapping(source = "product.productId", target = "productId")
     @Mapping(source = "product.name", target = "name")
+    @Mapping(source = "variant.variantId", target = "variantId")
+    @Mapping(source = "variant.name", target = "variantName")
+    @Mapping(target = "stock", expression = "java(cartItem.availableStock())")
     @Mapping(target = "imageUrl", expression = "java(getPrimaryImageUrl(cartItem))")
     @Mapping(target = "subtotal", expression = "java(cartItem.calculateSubtotal())")
     CartItemResponseDTO toResponseDTO(CartItem cartItem);
 
     default  String getPrimaryImageUrl(CartItem cartItem){
+        // Biến thể có ảnh riêng (vd màu Trắng) -> dùng ảnh đó
+        if (cartItem.getVariant() != null && cartItem.getVariant().getImageUrl() != null) {
+            return cartItem.getVariant().getImageUrl();
+        }
         if(cartItem.getProduct() == null
                 || cartItem.getProduct().getImages() == null){
             return null;

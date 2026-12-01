@@ -7,6 +7,10 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import jakarta.validation.Valid;
+import nhom11.nova.dto.variant.VariantRequest;
+
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,5 +34,10 @@ public record ProductUpdateRequest(
         Integer stock,
 
         // null = giữ nguyên thông số cũ; {} = xóa hết thông số
-        Map<String, String> specifications
+        Map<String, String> specifications,
+
+        // Biến thể (màu, dung lượng...). null = giữ nguyên; [] = bỏ hết biến thể.
+        // Có biến thể thì giá / tồn kho của sản phẩm được tính lại từ biến thể.
+        @Valid
+        List<VariantRequest> variants
 ) {}

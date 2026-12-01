@@ -27,15 +27,17 @@ public class CartController {
     }
 
     @PutMapping("/product/{productId}")
-    public Response<CartResponseDTO> addProductInCart(Principal principal, @PathVariable String productId){
+    public Response<CartResponseDTO> addProductInCart(Principal principal, @PathVariable String productId,
+                                                      @RequestParam(required = false) UUID variantId){
         String email = principal.getName();
-        return Response.success("Thêm sản phẩm vào giỏ hàng thành công", cartService.addProductInCart(email,UUID.fromString(productId)));
+        return Response.success("Thêm sản phẩm vào giỏ hàng thành công", cartService.addProductInCart(email,UUID.fromString(productId), variantId));
     }
 
     @DeleteMapping("/product/{productId}")
-    public Response<CartResponseDTO> deleteProductInCart(Principal principal, @PathVariable String productId){
+    public Response<CartResponseDTO> deleteProductInCart(Principal principal, @PathVariable String productId,
+                                                         @RequestParam(required = false) UUID variantId){
         String email = principal.getName();
-        return Response.success("Xóa sản phẩm khỏi giỏ hàng thành công", cartService.deleteProductInCart(email,UUID.fromString(productId)));
+        return Response.success("Xóa sản phẩm khỏi giỏ hàng thành công", cartService.deleteProductInCart(email,UUID.fromString(productId), variantId));
     }
 
     @PatchMapping()

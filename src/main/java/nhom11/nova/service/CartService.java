@@ -11,8 +11,8 @@ import java.util.UUID;
  */
 public interface CartService {
     CartResponseDTO getCartByUserId(String email);
-    CartResponseDTO addProductInCart(String email,UUID productId);
-    CartResponseDTO deleteProductInCart(String email, UUID productId);
+    CartResponseDTO addProductInCart(String email, UUID productId, UUID variantId);
+    CartResponseDTO deleteProductInCart(String email, UUID productId, UUID variantId);
     CartResponseDTO updateQuantityForCart(String email, UUID cartItemId, Integer number);
     CartResponseDTO clearCart(String email);
 }

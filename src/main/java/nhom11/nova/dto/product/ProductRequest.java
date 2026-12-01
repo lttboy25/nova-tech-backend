@@ -3,6 +3,10 @@ package nhom11.nova.dto.product;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import jakarta.validation.Valid;
+import nhom11.nova.dto.variant.VariantRequest;
+
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,5 +36,10 @@ public record ProductRequest(
         UUID categoryId,
 
         // Không bắt buộc: {"CPU": "Intel Core i5", "RAM": "16 GB"}
-        Map<String, String> specifications
+        Map<String, String> specifications,
+
+        // Biến thể (màu, dung lượng...). null = giữ nguyên; [] = bỏ hết biến thể.
+        // Có biến thể thì giá / tồn kho của sản phẩm được tính lại từ biến thể.
+        @Valid
+        List<VariantRequest> variants
 ) {}

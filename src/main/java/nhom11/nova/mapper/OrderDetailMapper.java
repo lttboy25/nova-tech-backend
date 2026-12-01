@@ -18,5 +18,6 @@ public interface OrderDetailMapper {
 
     @Mapping(source = "product.productId", target = "productId")
     @Mapping(source = "product.name", target = "name")
+    @Mapping(source = "variant.variantId", target = "variantId")
     OrderDetailResponseDTO toOrderDetailResponseDTO(OrderDetail orderDetail);
 }
