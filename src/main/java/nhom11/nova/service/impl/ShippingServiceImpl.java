@@ -95,6 +95,15 @@ public class ShippingServiceImpl implements ShippingService {
             ensureOrderNotCancelled(shipping.getOrder());
         }
 
+        // Không hủy vận đơn riêng lẻ: hủy ở đây thì đơn hàng vẫn chạy tiếp, kho không được hoàn -> lệch dữ liệu.
+        // Hủy đơn ở trang Quản lý đơn hàng: OrderServiceImpl hoàn kho và tự hủy vận đơn đi kèm.
+        if (next == ShippingStatus.CANCELLED
+                && shipping.getOrder().getStatus() != OrderStatus.CANCELLED) {
+            throw new AppException(ErrorCode.SHIPPING_INVALID_TRANSITION,
+                    "Muốn hủy giao hàng, hãy hủy đơn " + shipping.getOrder().getOrderId()
+                            + " ở trang Quản lý đơn hàng (hệ thống sẽ hoàn kho và hủy vận đơn)");
+        }
+
         // Bắt đầu giao: đơn hàng phải được Manager xác nhận (CONFIRMED) trước,
         // không cho nhảy thẳng từ "Chờ xử lý" sang "Đang giao" (luồng PENDING -> CONFIRMED -> SHIPPING)
         if (next == ShippingStatus.SHIPPING && shipping.getOrder().getStatus() == OrderStatus.PENDING) {
@@ -157,12 +166,12 @@ public class ShippingServiceImpl implements ShippingService {
         // Bắt đầu giao -> đơn chuyển sang SHIPPING (khách không còn hủy được đơn đang giao)
          // Chỉ đồng bộ từ CONFIRMED (đơn PENDING đã bị chặn ở updateStatus)
          if (shipping.getStatus() == ShippingStatus.SHIPPING
-                                 && order.getStatus() == nhom11.nova.enums.OrderStatus.CONFIRMED) {
-             order.setStatus(nhom11.nova.enums.OrderStatus.SHIPPING);
+                                 && order.getStatus() == OrderStatus.CONFIRMED) {
+             order.setStatus(OrderStatus.SHIPPING);
              orderRepository.save(order);
          }
         if (shipping.getStatus() == ShippingStatus.DELIVERED) {
-            order.setStatus(nhom11.nova.enums.OrderStatus.DELIVERED);
+            order.setStatus(OrderStatus.DELIVERED);
             orderRepository.save(order);
             if (order.getPayment() != null
                     && order.getPayment().getStatus() == nhom11.nova.enums.PaymentStatus.UNPAID) {
@@ -191,12 +200,9 @@ public class ShippingServiceImpl implements ShippingService {
     }
 
     @Override
-    public Page<ShippingResponse> getShippings(ShippingStatus status, Pageable pageable) {
-        Page<Shipping> page = status != null
-                ? shippingRepository.findByStatus(status, pageable)
-                : shippingRepository.findAll(pageable);
-
-        return page.map(this::toResponse);
+    public Page<ShippingResponse> getShippings(ShippingStatus status, String keyword, Pageable pageable) {
+        String kw = (keyword == null || keyword.isBlank()) ? null : "%" + keyword.trim().toLowerCase() + "%";
+        return shippingRepository.search(status, kw, pageable).map(this::toResponse);
     }
 
     @Override

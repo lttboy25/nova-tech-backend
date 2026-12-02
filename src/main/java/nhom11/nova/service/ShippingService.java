@@ -25,7 +25,7 @@ public interface ShippingService {
 
     ShippingTrackResponse trackShipment(UUID shippingId);
 
-    Page<ShippingResponse> getShippings(ShippingStatus status, Pageable pageable);
+    Page<ShippingResponse> getShippings(ShippingStatus status, String keyword, Pageable pageable);
 
     ShippingResponse getByOrderId(String orderId);
 }

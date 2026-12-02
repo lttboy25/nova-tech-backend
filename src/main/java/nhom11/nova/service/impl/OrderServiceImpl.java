@@ -19,6 +19,7 @@ import nhom11.nova.repository.ProductVariantRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.repository.specification.OrderSpecification;
 import nhom11.nova.service.OrderService;
+import nhom11.nova.service.PaymentService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,6 +46,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
+    private final PaymentService paymentService;
 
     /**
      * Khóa dòng và kiểm tra biến thể của một dòng hàng. Trả null nếu sản phẩm bán không theo biến thể.
@@ -220,7 +222,7 @@ public class OrderServiceImpl implements OrderService {
     public Page<OrderSummaryResponseDTO> getAllOrder(String email, Pageable pageable, OrderGetAllRequestDTO requestDTO) {
         validateDateRange(requestDTO);
         Specification<Order> specification =
-                Specification.where(OrderSpecification.hasEmail(email))
+                OrderSpecification.hasEmail(email)
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
                         .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()))
                         .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
@@ -233,7 +235,7 @@ public class OrderServiceImpl implements OrderService {
     public Page<OrderSummaryResponseDTO> getAllOrderByManager(Pageable pageable, OrderGetAllRequestDTO requestDTO) {
         validateDateRange(requestDTO);
         Specification<Order> specification =
-                Specification.where(OrderSpecification.hasUserId(requestDTO.getUserId()))
+                OrderSpecification.hasUserId(requestDTO.getUserId())
                         .and(OrderSpecification.hasOrderStatus(requestDTO.getStatus()))
                         .and(OrderSpecification.hasDate(requestDTO.getFromDate(), requestDTO.getToDate()))
                         .and(OrderSpecification.hasKeyword(requestDTO.getKeyword()));
@@ -270,6 +272,7 @@ public class OrderServiceImpl implements OrderService {
             restoreStock(order);   // Manager hủy đơn -> hoàn kho giống khi khách tự hủy
             cancelShipping(order); // và hủy luôn vận đơn đang chờ
         }
+        syncShippingAndPayment(order, newStatus); // giữ vận đơn + thanh toán khớp với đơn
 
         return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
@@ -312,6 +315,7 @@ public class OrderServiceImpl implements OrderService {
                 restoreStock(order);   // hủy hàng loạt cũng hoàn kho; lỗi giữa chừng -> rollback toàn bộ
                 cancelShipping(order);
             }
+            syncShippingAndPayment(order, requestDTO.getNewStatus());
         });
 
         return orderRepository.saveAll(orders)
@@ -346,6 +350,39 @@ public class OrderServiceImpl implements OrderService {
      * Đơn chưa có vận đơn (tạo vận đơn lỗi) hoặc vận đơn đã ở trạng thái cuối thì bỏ qua.
      * Vận đơn là entity đang được quản lý trong cùng giao dịch nên không cần gọi save().
      */
+    /**
+     * Đồng bộ chiều Đơn hàng -> Vận đơn / Thanh toán khi Manager đổi trạng thái ở trang quản lý đơn
+     * (chiều ngược lại Vận đơn -> Đơn nằm ở ShippingServiceImpl.syncOrderAfterShippingUpdate).
+     *  - Đơn SHIPPING  : vận đơn PENDING -> SHIPPING. Đơn chưa có vận đơn thì không cho bắt đầu giao.
+     *  - Đơn DELIVERED : vận đơn -> DELIVERED (tự ghi ngày giao thực tế);
+     *                    thanh toán còn UNPAID (COD) -> xác nhận đã thu tiền và sinh hóa đơn.
+     * Chạy trong cùng giao dịch với việc đổi trạng thái đơn: lỗi ở đây -> rollback cả việc đổi trạng thái.
+     */
+    private void syncShippingAndPayment(Order order, OrderStatus newStatus) {
+        if (newStatus != OrderStatus.SHIPPING && newStatus != OrderStatus.DELIVERED) return;
+
+        Shipping shipping = order.getShipping();
+        if (shipping == null) {
+            throw new AppException(ErrorCode.ORDER_INVALID_STATE,
+                    "Đơn " + order.getOrderId() + " chưa có vận đơn, không thể chuyển sang " + newStatus);
+        }
+
+        if (newStatus == OrderStatus.SHIPPING && shipping.getStatus() == ShippingStatus.PENDING) {
+            shipping.updateStatus(ShippingStatus.SHIPPING);
+        }
+
+        if (newStatus == OrderStatus.DELIVERED) {
+            // Đơn đã qua SHIPPING nên vận đơn thường đang SHIPPING; dữ liệu cũ còn PENDING cũng được đưa về DELIVERED
+            if (shipping.getStatus() == ShippingStatus.PENDING || shipping.getStatus() == ShippingStatus.SHIPPING) {
+                shipping.updateStatus(ShippingStatus.DELIVERED);
+            }
+            Payment payment = order.getPayment();
+            if (payment != null && payment.getStatus() == PaymentStatus.UNPAID) {
+                paymentService.confirmPayment(payment.getPaymentId());
+            }
+        }
+    }
+
     private void cancelShipping(Order order) {
         Shipping shipping = order.getShipping();
         if (shipping != null && shipping.canTransitionTo(ShippingStatus.CANCELLED)) {
@@ -367,8 +404,8 @@ public class OrderServiceImpl implements OrderService {
         if (product.getStock() < req.getQuantity()) throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
         ProductVariant chosen = req.getVariantId() == null ? null
                 : variantRepository.findById(req.getVariantId())
-                        .filter(v -> v.getProduct().getProductId().equals(product.getProductId()))
-                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+                .filter(v -> v.getProduct().getProductId().equals(product.getProductId()))
+                .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
         ProductVariant variant = lockVariant(product, chosen, req.getQuantity());
 
         Order order = Order.builder().orderId(generateOrderId()).user(user).build();

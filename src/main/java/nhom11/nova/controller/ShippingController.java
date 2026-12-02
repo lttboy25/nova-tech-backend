@@ -16,6 +16,7 @@ import nhom11.nova.service.ShippingService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -83,20 +84,23 @@ public class ShippingController {
     }
 
     /**
-     * 5. Xem danh sách giao hàng (Manager): phân trang, lọc theo trạng thái.
+     * 5. Xem danh sách giao hàng (Manager): phân trang, lọc theo trạng thái và từ khóa,
+     *    đơn mới đặt hiện trước (Shipping không có createdAt nên sắp theo ngày đặt của đơn).
      */
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
     public Response<Page<ShippingResponse>> getShippings(
             @RequestParam(required = false) ShippingStatus status,
+            @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         if (page < 0 || size < 1) {
             throw new AppException(ErrorCode.INVALID_PAGE_SIZE, "page phải >= 0 và size phải >= 1");
         }
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100),
+                Sort.by(Sort.Direction.DESC, "order.orderDate"));
 
-        Page<ShippingResponse> result = shippingService.getShippings(status, pageable);
+        Page<ShippingResponse> result = shippingService.getShippings(status, keyword, pageable);
         return Response.success("Lấy danh sách giao hàng thành công", result);
     }
 
