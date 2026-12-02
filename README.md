@@ -285,22 +285,7 @@ Frontend gọi API qua proxy của Vite: mọi request `/api` được chuyển 
 
 Mở http://localhost:5173 sau khi chạy. Dòng đầu trong terminal của Vite cho biết đang gọi đâu, ví dụ `[vite] mode=development  /api -> http://localhost:3636`.
 
-### 9.1. Thiết lập một lần
-
-1. Dùng file `vite.config.js` mới của repo frontend: file này đọc `VITE_PROXY_TARGET`, nếu không có thì mặc định gọi local. Chỉ bật cấu hình `agent` và header `ngrok-skip-browser-warning` khi địa chỉ là `https` hoặc ngrok.
-2. Thêm script vào `scripts` trong `package.json`:
-   ```json
-   "dev:ngrok": "vite --mode ngrok"
-   ```
-3. Tạo file `.env.ngrok` ở thư mục gốc `nova-tech-fe`:
-   ```env
-   VITE_PROXY_TARGET=https://ten-cua-ban.ngrok-free.dev
-   ```
-   File này chỉ chứa địa chỉ domain, không có khóa bí mật.
-
-Không muốn thêm script thì chạy thẳng `npx vite --mode ngrok`.
-
-### 9.2. Khi không truy cập được ngrok thì quay về local
+### 9.1. Khi không truy cập được ngrok thì quay về local
 
 1. Bật backend trên máy theo mục 8.1 (cổng 3636).
 2. Trong terminal đang chạy frontend, bấm `Ctrl+C` rồi chạy lại:
@@ -322,11 +307,12 @@ Không cần sửa code. Phải dừng và chạy lại vì Vite chỉ đọc đ
 
 Có sẵn trong dữ liệu mẫu, mật khẩu chung **`Test@123`**:
 
-| Vai trò | Email | Ghi chú |
+| Vai trò | Email | Mật khẩu |Ghi chú |
 |---|---|---|
-| Manager | `quanly.nova@gmail.com` | Toàn quyền khu quản trị `/admin` |
-| Customer | `khoa.tran.nova@gmail.com` | Đã có đơn hàng đã giao và đánh giá |
-| Customer | `bao.pham.nova@gmail.com`, `trang.nguyen.nova@gmail.com`, `long.vo.nova@gmail.com` | Các khách hàng mẫu khác |
+| Manager | `tungthanh8937@gmail.com` | `Tung2005@` |Toàn quyền khu quản trị `/admin` |
+| Customer | `tungthanh2817@gmail.com` | `Tung2005@` | Đã có đơn hàng đã giao và đánh giá |
+| Customer | `ntphoang205@gmail.com` | `Hoang2005@` | Đã có đơn hàng đã giao và đánh giá |
+| Customer | `vienthieu195@gmail.com` | `Thieu2005@` | Các khách hàng mẫu khác |
 
 Hệ thống chỉ nhận email Gmail. Mật khẩu cần có chữ thường, chữ hoa, chữ số và ký tự đặc biệt.
 
@@ -355,8 +341,9 @@ Hầu hết biến **không có giá trị mặc định**: thiếu trong `.env`
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `VITE_PROXY_TARGET` | `http://localhost:3636` (khi không đặt) | Địa chỉ backend cho proxy `/api`. Đặt trong `.env.ngrok` để chạy bằng `npm run dev:ngrok` (mục 9) |
 | `VITE_API_BASE` | `/api` | Chỉ đặt khi gọi thẳng backend ở domain khác |
+| `CLOUDINARY_CLOUD_NAME` | `zybbgsda` | Tên Cloudinary Cloud lưu trữ hình ảnh, dùng để xác định tài khoản Cloudinary khi upload hoặc truy xuất hình ảnh. |
+| `CLOUDINARY_UPLOAD_PRESET` | `nova-fe` | Tên Upload Preset được cấu hình trên Cloudinary, xác định các thiết lập và quyền upload hình ảnh từ frontend. |
 
 ## 12. Lệnh Docker hằng ngày
 
