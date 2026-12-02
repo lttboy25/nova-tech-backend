@@ -20,4 +20,6 @@ public class SummaryResponse {
     private long previousOrders;
     private Double revenueGrowthPercent;   // null nếu kỳ trước = 0
     private Double orderGrowthPercent;     // null nếu kỳ trước = 0
+    private BigDecimal refundedAmount;     // tổng tiền đã hoàn trong kỳ (theo ngày hoàn)
+    private long refundedCount;            // số đơn đã hoàn tiền trong kỳ
 }

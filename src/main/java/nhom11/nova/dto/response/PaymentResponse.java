@@ -24,4 +24,5 @@ public class PaymentResponse {
     private LocalDateTime paymentDate;
     private PaymentMethod paymentMethod;
     private PaymentStatus status;
+    private LocalDateTime refundDate;   // có khi status = REFUNDED
 }

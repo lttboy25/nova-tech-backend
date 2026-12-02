@@ -22,6 +22,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -167,6 +169,35 @@ public class PaymentServiceImpl implements PaymentService {
                 .build();
     }
 
+    @Override
+    @Transactional
+    public boolean refundIfPaid(Order order) {
+        Payment payment = order.getPayment();
+        if (payment == null || payment.getStatus() != PaymentStatus.PAYMENT_SUCCESS) {
+            return false; // chưa thu tiền (COD chưa giao, thẻ chưa thanh toán) -> không có gì để hoàn
+        }
+
+        // Cổng hoàn tiền lỗi -> ném lỗi để rollback cả việc hủy đơn + hoàn kho (không có đơn hủy mà chưa hoàn tiền)
+        if (!payment.refund()) {
+            throw new AppException(ErrorCode.PAYMENT_REFUND_FAILED);
+        }
+        Payment saved = paymentRepository.save(payment);
+
+        // Chỉ gửi email khi giao dịch hủy đơn đã commit, tránh báo "đã hoàn tiền" rồi bị rollback
+        String orderId = order.getOrderId();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    orderMailService.sendRefundNotice(orderId, saved);
+                }
+            });
+        } else {
+            orderMailService.sendRefundNotice(orderId, saved);
+        }
+        return true;
+    }
+
     private void generateReceiptIfAbsent(Payment payment) {
         if (receiptRepository.findByPayment_PaymentId(payment.getPaymentId()).isEmpty()) {
             receiptRepository.save(Receipt.generateReceipt(payment));
@@ -203,6 +234,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .paymentDate(payment.getPaymentDate())
                 .paymentMethod(payment.getPaymentMethod())
                 .status(payment.getStatus())
+                .refundDate(payment.getRefundDate())
                 .build();
     }
 }

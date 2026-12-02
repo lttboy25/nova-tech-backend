@@ -80,6 +80,7 @@ public enum ErrorCode {
     PAYMENT_ORDER_CANCELLED(1806, "Order has been cancelled, payment is not allowed", HttpStatus.BAD_REQUEST),
     PAYMENT_METHOD_NOT_PROCESSABLE(1807, "Cash payments are confirmed by a manager on delivery, not processed online",
             HttpStatus.BAD_REQUEST),
+    PAYMENT_REFUND_FAILED(1808, "Refund failed, the order was not cancelled", HttpStatus.BAD_GATEWAY),
 
     // Validation (19xx)
     INVALID_KEY(1900, "Invalid input data", HttpStatus.BAD_REQUEST),

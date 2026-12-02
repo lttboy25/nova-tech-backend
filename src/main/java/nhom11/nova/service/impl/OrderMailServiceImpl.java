@@ -53,6 +53,34 @@ public class OrderMailServiceImpl {
         }
     }
 
+    /** Báo khách đã hoàn tiền khi đơn đã thanh toán bị hủy (gọi sau khi giao dịch hủy đơn commit). */
+    @Transactional(readOnly = true)
+    public void sendRefundNotice(String orderId, Payment payment) {
+        try {
+            Order order = orderRepository.findById(orderId).orElse(null);
+            if (order == null || order.getUser() == null || order.getUser().getEmail() == null) return;
+            boolean card = payment.getPaymentMethod() == PaymentMethod.CREDIT_CARD;
+            StringBuilder sb = new StringBuilder();
+            sb.append("Xin chào ").append(nvl(order.getUser().getFullName(), "bạn")).append(",\n\n");
+            sb.append("Đơn hàng ").append(order.getOrderId()).append(" của bạn đã được hủy và NOVATECH đã hoàn tiền.\n\n");
+            sb.append("THÔNG TIN HOÀN TIỀN\n");
+            sb.append("- Mã đơn hàng: ").append(order.getOrderId()).append("\n");
+            sb.append("- Số tiền hoàn: ").append(money(payment.getAmount())).append("\n");
+            sb.append("- Hình thức: ").append(card ? "Hoàn về thẻ đã dùng để thanh toán" : "Hoàn tiền mặt").append("\n");
+            if (payment.getRefundDate() != null) {
+                sb.append("- Thời gian hoàn: ").append(payment.getRefundDate().format(DT)).append("\n");
+            }
+            if (card) {
+                sb.append("\nTiền có thể mất vài ngày làm việc để hiển thị trong tài khoản, tùy ngân hàng phát hành thẻ.\n");
+            }
+            sb.append("\nMọi thắc mắc vui lòng liên hệ hotline 1900 0000 hoặc email hotro@novatech.vn.\n\n");
+            sb.append("Trân trọng,\nNOVATECH\n");
+            emailService.send(order.getUser().getEmail(), "NOVATECH - Hoàn tiền đơn hàng " + order.getOrderId(), sb.toString());
+        } catch (Exception e) {
+            log.warn("Không gửi được email hoàn tiền đơn {}: {}", orderId, e.getMessage());
+        }
+    }
+
     private String buildText(Order order, Payment payment) {
         Shipping shipping = order.getShipping();
         boolean cod = payment != null && payment.getPaymentMethod() == PaymentMethod.CASH;
@@ -111,7 +139,7 @@ public class OrderMailServiceImpl {
         }
 
         sb.append("Xem chi tiết và theo dõi đơn hàng: ").append(frontendUrl).append("/orders/").append(order.getOrderId()).append("\n");
-        sb.append("Bạn có thể tự hủy đơn khi đơn còn ở trạng thái \"Chờ xử lý\" hoặc \"Đã xác nhận\" và chưa thanh toán.\n\n");
+        sb.append("Bạn có thể tự hủy đơn khi đơn còn ở trạng thái \"Chờ xử lý\" hoặc \"Đã xác nhận\"; đơn đã thanh toán sẽ được hoàn tiền.\n\n");
         sb.append("Mọi thắc mắc vui lòng liên hệ hotline 1900 0000 hoặc email hotro@novatech.vn.\n\n");
         sb.append("Trân trọng,\nNOVATECH\n");
         return sb.toString();

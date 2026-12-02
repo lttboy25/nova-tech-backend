@@ -7,5 +7,6 @@ package nhom11.nova.enums;
  */
 public enum PaymentStatus {
     UNPAID,
-    PAYMENT_SUCCESS
+    PAYMENT_SUCCESS,
+    REFUNDED          // đã hoàn tiền: đơn bị hủy khi còn PENDING/CONFIRMED sau khi đã thanh toán
 }

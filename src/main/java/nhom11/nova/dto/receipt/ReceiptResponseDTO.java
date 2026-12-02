@@ -27,6 +27,7 @@ public class ReceiptResponseDTO {
     private LocalDateTime paymentDate;
     private PaymentMethod paymentMethod;
     private PaymentStatus status;
+    private LocalDateTime refundDate;   // có khi đơn đã hủy và hoàn tiền
 
     private String orderId;
     private String customerName;
