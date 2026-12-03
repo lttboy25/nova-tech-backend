@@ -2,6 +2,7 @@ package nhom11.nova.service.impl;
 
 import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.dto.ai.CartAddedItem;
+import nhom11.nova.dto.ai.ChatHistoryMessage;
 import nhom11.nova.dto.ai.ConsultAnswer;
 import nhom11.nova.dto.ai.ConsultRequest;
 import nhom11.nova.dto.ai.ConsultResponse;
@@ -15,17 +16,23 @@ import nhom11.nova.service.CartService;
 import nhom11.nova.service.ConsultService;
 import nhom11.nova.service.ProductSearchService;
 import nhom11.nova.service.ProductVariantService;
-import nhom11.nova.tracking.service.AdminTrackingService;
+import nhom11.nova.tracking.config.TrackingEvents;
+import nhom11.nova.tracking.service.TrackingService.Interest;
 import nhom11.nova.tracking.service.TrackingService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.*;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -33,10 +40,12 @@ import java.util.stream.Collectors;
  *  1. AI đọc câu hỏi + lịch sử -> SearchIntent (loại ý định, từ khóa, ngân sách, sản phẩm đang nhắc tới...).
  *  2. Backend xử lý theo loại ý định, dữ liệu luôn lấy từ DB:
  *     SEARCH      : tìm bằng vector search, AI soạn câu tư vấn
- *     TRENDING    : top sản phẩm được xem nhiều của cả cửa hàng (user tracking)
- *     RANK_VIEWS  : xếp hạng lượt xem TRONG các sản phẩm đã giới thiệu ("cái nào được xem nhiều nhất trong đó")
- *     ADD_TO_CART : thêm sản phẩm vào giỏ qua CartService (hỏi lại khi chưa rõ sản phẩm / phiên bản)
+ *     TRENDING    : top sản phẩm được quan tâm nhất của cả cửa hàng (điểm user tracking: xem 1, thêm giỏ 3, mua 5)
+ *     RANK_VIEWS  : xếp hạng điểm quan tâm TRONG các sản phẩm đã giới thiệu ("cái nào được quan tâm nhất trong đó")
+ *     ADD_TO_CART : thêm sản phẩm vào giỏ qua CartService (hỏi lại khi chưa rõ sản phẩm / phiên bản),
+ *                   đồng thời ghi sự kiện ADD_TO_CART (source = ai)
  * Lịch sử lưu kèm id sản phẩm ([Sản phẩm đã giới thiệu: id=...]) để lượt sau tham chiếu được.
+ * Khóa lịch sử = email + "|" + conversationId: mỗi người chỉ đọc / ghi được hội thoại của chính mình.
  */
 @Slf4j
 @Service
@@ -45,27 +54,27 @@ public class ConsultServiceImpl implements ConsultService {
     private static final int MAX_QUANTITY = 5;
     private static final int MAX_PRODUCTS_PER_ADD = 3;
     private static final int RANK_DAYS = 30;
+    private static final int TRENDING_DAYS = 7;
     private static final String SHOWN_TAG = "[Sản phẩm đã giới thiệu: ";
     private static final String PENDING_TAG = "[Chờ chọn phiên bản: ";
+    private static final Pattern ID_PATTERN = Pattern.compile("id=([0-9a-fA-F-]{36})");
 
     private final ChatClient chatClient;
     private final ProductSearchService searchService;
     private final ChatMemory chatMemory;
     private final TrackingService trackingService;
-    private final AdminTrackingService adminTrackingService;
     private final CartService cartService;
     private final ProductRepository productRepository;
     private final ProductVariantService variantService;
 
     public ConsultServiceImpl(ChatClient.Builder builder, ProductSearchService searchService, ChatMemory chatMemory,
-                              TrackingService trackingService, AdminTrackingService adminTrackingService,
+                              TrackingService trackingService,
                               CartService cartService, ProductRepository productRepository,
                               ProductVariantService variantService) {
         this.chatClient = builder.build();
         this.searchService = searchService;
         this.chatMemory = chatMemory;
         this.trackingService = trackingService;
-        this.adminTrackingService = adminTrackingService;
         this.cartService = cartService;
         this.productRepository = productRepository;
         this.variantService = variantService;
@@ -74,8 +83,8 @@ public class ConsultServiceImpl implements ConsultService {
     @Override
     public ConsultResponse consult(ConsultRequest req, String email) {
         String message = req.message();
-        String cid = req.conversationId();
-        boolean useMemory = cid != null && !cid.isBlank();
+        boolean useMemory = req.conversationId() != null && !req.conversationId().isBlank();
+        String cid = useMemory ? memoryKey(email, req.conversationId()) : null;
 
         // 0. Đọc lịch sử hội thoại (rỗng nếu FE không gửi conversationId)
         String historyText = useMemory
@@ -97,7 +106,7 @@ public class ConsultServiceImpl implements ConsultService {
             case "ADD_TO_CART" -> addToCart(email, intent, refs, message);
             case "RANK_VIEWS" -> refs.isEmpty()
                     ? recommend(intent, true, historyBlock, message)
-                    : rankViews(refs);
+                    : rankInterest(refs);
             case "TRENDING" -> recommend(intent, true, historyBlock, message);
             default -> recommend(intent, false, historyBlock, message);
         };
@@ -115,7 +124,7 @@ public class ConsultServiceImpl implements ConsultService {
                     "ADD_TO_CART" nếu khách muốn thêm / cho vào giỏ / mua / lấy sản phẩm. Nếu lượt trước trợ lý hỏi
                                   chọn phiên bản ([Chờ chọn phiên bản: ...]) và khách trả lời bằng tên phiên bản thì cũng là ADD_TO_CART;
                     "RANK_VIEWS"  nếu khách hỏi trong những sản phẩm ĐÃ ĐƯỢC GIỚI THIỆU trước đó, cái nào được xem /
-                                  quan tâm nhiều nhất (vd "cái nào được xem nhiều nhất trong những sản phẩm đó");
+                                  quan tâm / mua nhiều nhất (vd "cái nào được xem nhiều nhất trong những sản phẩm đó");
                     "TRENDING"    nếu khách hỏi sản phẩm hot, bán chạy, được quan tâm / xem nhiều nhất của cửa hàng nói chung;
                     "SEARCH"      cho các trường hợp còn lại.
                 - searchText: viết lại nhu cầu thành một cụm tiếng Việt chuẩn: sửa lỗi chính tả, thêm dấu,
@@ -158,9 +167,18 @@ public class ConsultServiceImpl implements ConsultService {
     // ===================== SEARCH / TRENDING =====================
 
     private Reply recommend(SearchIntent intent, boolean trending, String historyBlock, String message) {
-        List<Product> products = trending
-                ? trackingService.topProducts(7, 5, intent.maxPrice())
-                : searchService.search(intent.searchText(), intent.maxPrice());
+        Map<UUID, Interest> stats = new HashMap<>();
+        List<Product> products;
+        if (trending) {
+            // Chỉ giới thiệu sản phẩm đã có người quan tâm (bỏ sản phẩm bù điểm 0)
+            products = trackingService.trending(TRENDING_DAYS, 5, intent.maxPrice(), null).stream()
+                    .filter(t -> t.stats().score() > 0)
+                    .peek(t -> stats.put(t.product().getProductId(), t.stats()))
+                    .map(TrackingService.Trending::product)
+                    .toList();
+        } else {
+            products = searchService.search(intent.searchText(), intent.maxPrice());
+        }
         if (products.isEmpty()) {
             String answer = trending
                     ? "Hiện chưa có đủ dữ liệu về sản phẩm được quan tâm."
@@ -170,7 +188,8 @@ public class ConsultServiceImpl implements ConsultService {
 
         String context = products.stream()
                 .map(p -> "- id=" + p.getProductId() + " | " + p.getName()
-                        + " | giá: " + p.getPrice() + " VND | còn " + p.getStock())
+                        + " | giá: " + p.getPrice() + " VND | còn " + p.getStock()
+                        + (stats.containsKey(p.getProductId()) ? " | " + interestText(stats.get(p.getProductId())) : ""))
                 .collect(Collectors.joining("\n"));
         List<UUID> allIds = products.stream().map(Product::getProductId).toList();
 
@@ -184,7 +203,8 @@ public class ConsultServiceImpl implements ConsultService {
                       Nếu không sản phẩm nào phù hợp thì để mảng rỗng.
                     """)
                     .user(historyBlock + "Câu hỏi: " + message
-                            + (trending ? "\n(Danh sách xếp theo mức độ quan tâm của khách hàng 7 ngày qua, sản phẩm đầu là được quan tâm nhất.)" : "")
+                            + (trending ? "\n(Danh sách xếp theo điểm quan tâm của khách hàng " + TRENDING_DAYS + " ngày qua, sản phẩm đầu là được quan tâm nhất."
+                                    + " Điểm: mỗi khách xem = 1, thêm giỏ = 3, mua = 5. Có thể nêu số người xem / thêm giỏ / mua.)" : "")
                             + "\n\nDanh sách sản phẩm:\n" + context)
                     .call()
                     .entity(ConsultAnswer.class);
@@ -211,36 +231,44 @@ public class ConsultServiceImpl implements ConsultService {
 
     // ===================== RANK_VIEWS =====================
 
-    /** Xếp hạng số người xem (30 ngày) trong các sản phẩm khách đang nhắc tới. */
-    private Reply rankViews(List<UUID> refs) {
+    /** Xếp hạng điểm quan tâm (30 ngày) trong các sản phẩm khách đang nhắc tới. */
+    private Reply rankInterest(List<UUID> refs) {
         List<Product> products = findInOrder(refs);
         if (products.isEmpty()) {
             String answer = "Các sản phẩm bạn nhắc tới hiện không còn trên hệ thống.";
             return new Reply(new ConsultResponse(answer, List.of()), answer);
         }
-        Map<String, Long> views = adminTrackingService.viewersOf(
-                products.stream().map(p -> p.getProductId().toString()).toList(), RANK_DAYS);
+        Map<String, Interest> stats = trackingService.interest(RANK_DAYS,
+                        products.stream().map(p -> p.getProductId().toString()).toList(), 0).stream()
+                .collect(Collectors.toMap(Interest::productId, i -> i));
+        Function<Product, Interest> of = p ->
+                stats.getOrDefault(p.getProductId().toString(), Interest.empty(p.getProductId().toString()));
         List<Product> sorted = products.stream()
-                .sorted(Comparator.comparingLong((Product p) -> views.getOrDefault(p.getProductId().toString(), 0L)).reversed())
+                .sorted(Comparator.comparingLong((Product p) -> of.apply(p).score())
+                        .thenComparingLong(p -> of.apply(p).viewers()).reversed())
                 .toList();
 
-        long top = views.getOrDefault(sorted.get(0).getProductId().toString(), 0L);
+        Interest top = of.apply(sorted.get(0));
         StringBuilder sb = new StringBuilder();
-        if (top == 0) {
-            sb.append("Trong ").append(RANK_DAYS).append(" ngày qua, các sản phẩm này chưa có lượt xem nào nên chưa xếp hạng được.");
+        if (top.score() == 0) {
+            sb.append("Trong ").append(RANK_DAYS).append(" ngày qua, các sản phẩm này chưa có khách nào xem, thêm giỏ hay mua nên chưa xếp hạng được.");
         } else {
-            sb.append("Trong các sản phẩm bạn hỏi, được xem nhiều nhất ").append(RANK_DAYS).append(" ngày qua là ")
-                    .append(sorted.get(0).getName()).append(" với ").append(top).append(" người xem.\n");
+            sb.append("Trong các sản phẩm bạn hỏi, được quan tâm nhất ").append(RANK_DAYS).append(" ngày qua là ")
+                    .append(sorted.get(0).getName()).append(" (").append(interestText(top)).append(").\n");
             for (int i = 0; i < sorted.size(); i++) {
                 Product p = sorted.get(i);
-                sb.append(i + 1).append(". ").append(p.getName()).append(": ")
-                        .append(views.getOrDefault(p.getProductId().toString(), 0L)).append(" người xem\n");
+                sb.append(i + 1).append(". ").append(p.getName()).append(": ").append(interestText(of.apply(p))).append("\n");
             }
-            sb.append("(Mỗi khách chỉ tính 1 lượt cho mỗi sản phẩm.)");
+            sb.append("(Điểm quan tâm: mỗi khách xem = 1, thêm giỏ = 3, mua = 5 điểm.)");
         }
         String answer = sb.toString().trim();
         List<UUID> ids = sorted.stream().map(Product::getProductId).toList();
         return new Reply(new ConsultResponse(answer, ids), answer + shownTag(sorted));
+    }
+
+    private static String interestText(Interest i) {
+        return "điểm " + i.score() + ": " + i.viewers() + " người xem, " + i.cartAdders() + " người thêm giỏ, "
+                + i.buyers() + " người mua";
     }
 
     // ===================== ADD_TO_CART =====================
@@ -341,6 +369,10 @@ public class ConsultServiceImpl implements ConsultService {
             }
         }
 
+        // User tracking: món AI thêm vào giỏ cũng tính điểm quan tâm như khách tự bấm "Thêm vào giỏ"
+        trackingService.recordServerEvent(TrackingEvents.ADD_TO_CART, email,
+                added.stream().map(CartAddedItem::productId).toList(), "ai");
+
         String answer = String.join("\n", lines);
         String memory = answer
                 + (pendingTags.isEmpty() ? "" : "\n" + PENDING_TAG + String.join("; ", pendingTags) + "]")
@@ -401,6 +433,53 @@ public class ConsultServiceImpl implements ConsultService {
     private static String lower(String s) {
         if (isBlank(s)) return "không đủ hàng";
         return Character.toLowerCase(s.charAt(0)) + s.substring(1);
+    }
+
+    // ===================== Lịch sử chat =====================
+
+    @Override
+    public List<ChatHistoryMessage> history(String conversationId, String email) {
+        // Cùng quy tắc với ConsultRequest.conversationId; id lạ thì coi như chưa có lịch sử
+        if (isBlank(email) || conversationId == null || !conversationId.matches("^[A-Za-z0-9-]{1,64}$")) return List.of();
+        List<Message> messages;
+        try {
+            messages = chatMemory.get(memoryKey(email, conversationId));
+        } catch (Exception e) {
+            log.warn("Không đọc được lịch sử {}: {}", conversationId, e.getMessage());
+            return List.of();
+        }
+        List<ChatHistoryMessage> out = new ArrayList<>();
+        for (Message m : messages) {
+            if (m.getMessageType() == MessageType.USER) {
+                out.add(new ChatHistoryMessage("user", m.getText(), List.of()));
+            } else if (m.getMessageType() == MessageType.ASSISTANT) {
+                out.add(toDisplay(m.getText()));
+            }
+        }
+        return out;
+    }
+
+    /** Bỏ các dòng [Sản phẩm đã giới thiệu: ...] / [Chờ chọn phiên bản: ...] khỏi nội dung hiển thị, lấy id để hiện thẻ sản phẩm. */
+    private ChatHistoryMessage toDisplay(String memoryText) {
+        String text = memoryText == null ? "" : memoryText;
+        List<UUID> ids = new ArrayList<>();
+        StringBuilder shown = new StringBuilder();
+        for (String line : text.split("\n")) {
+            if (line.startsWith(SHOWN_TAG)) {
+                Matcher mt = ID_PATTERN.matcher(line);
+                while (mt.find()) {
+                    try { ids.add(UUID.fromString(mt.group(1))); } catch (Exception ignored) { /* bỏ qua id lỗi */ }
+                }
+            } else if (!line.startsWith(PENDING_TAG)) {
+                if (!shown.isEmpty()) shown.append('\n');
+                shown.append(line);
+            }
+        }
+        return new ChatHistoryMessage("ai", shown.toString().trim(), ids.stream().distinct().toList());
+    }
+
+    private static String memoryKey(String email, String conversationId) {
+        return (email == null ? "" : email) + "|" + conversationId;
     }
 
     // Lỗi ghi lịch sử không được làm hỏng câu trả lời

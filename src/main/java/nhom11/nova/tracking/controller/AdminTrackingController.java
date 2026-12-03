@@ -2,8 +2,9 @@ package nhom11.nova.tracking.controller;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
-import nhom11.nova.tracking.service.AdminTrackingService;
 import nhom11.nova.tracking.service.AdminTrackingService.*;
+import nhom11.nova.tracking.service.AdminTrackingService;
+import nhom11.nova.tracking.service.TrackingService.Interest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,16 +31,25 @@ public class AdminTrackingController {
         return Response.success("OK", service.overview(days(days)));
     }
 
+    /** Xếp theo điểm quan tâm: xem = 1, thêm giỏ = 3, mua = 5 điểm / khách (đổi trong application.properties). */
     @GetMapping("/top-products")
     public Response<List<ProductStat>> top(@RequestParam(defaultValue = "7") int days,
                                            @RequestParam(defaultValue = "10") int limit) {
-        return Response.success("OK", service.topViewed(days(days), limit(limit)));
+        return Response.success("OK", service.topInterest(days(days), limit(limit)));
     }
 
     @GetMapping("/hot-out-of-stock")
     public Response<List<ProductStat>> hotOutOfStock(@RequestParam(defaultValue = "7") int days,
                                                      @RequestParam(defaultValue = "10") int limit) {
         return Response.success("OK", service.hotOutOfStock(days(days), limit(limit)));
+    }
+
+    /** Sản phẩm có từ minViewers khách xem trở lên nhưng tỉ lệ thêm giỏ thấp nhất. */
+    @GetMapping("/low-cart-rate")
+    public Response<List<ProductStat>> lowCartRate(@RequestParam(defaultValue = "7") int days,
+                                                   @RequestParam(defaultValue = "10") int limit,
+                                                   @RequestParam(defaultValue = "5") int minViewers) {
+        return Response.success("OK", service.lowCartRate(days(days), limit(limit), Math.max(1, minViewers)));
     }
 
     @GetMapping("/search-keywords")
@@ -54,11 +64,11 @@ public class AdminTrackingController {
         return Response.success("OK", service.keywords(days(days), limit(limit), true));
     }
 
-    /** ids phân cách bằng dấu phẩy, tối đa 100 */
-    @GetMapping("/product-views")
-    public Response<Map<String, Long>> productViews(@RequestParam List<String> ids,
-                                                    @RequestParam(defaultValue = "7") int days) {
+    /** Điểm quan tâm của nhiều sản phẩm; ids phân cách bằng dấu phẩy, tối đa 100. */
+    @GetMapping("/product-interest")
+    public Response<Map<String, Interest>> productInterest(@RequestParam List<String> ids,
+                                                           @RequestParam(defaultValue = "7") int days) {
         List<String> capped = ids.stream().limit(100).toList();
-        return Response.success("OK", service.viewersOf(capped, days(days)));
+        return Response.success("OK", service.interestOf(capped, days(days)));
     }
 }
