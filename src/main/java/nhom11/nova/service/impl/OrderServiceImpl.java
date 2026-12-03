@@ -18,6 +18,8 @@ import nhom11.nova.repository.UserRepository;
 import nhom11.nova.repository.specification.OrderSpecification;
 import nhom11.nova.service.OrderService;
 import nhom11.nova.service.PaymentService;
+import nhom11.nova.tracking.config.TrackingEvents;
+import nhom11.nova.tracking.service.TrackingService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -44,6 +46,7 @@ public class OrderServiceImpl implements OrderService {
     private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
     private final PaymentService paymentService;
+    private final TrackingService trackingService;
 
     /**
      * Khóa dòng và kiểm tra biến thể của một dòng hàng. Trả null nếu sản phẩm bán không theo biến thể.
@@ -159,8 +162,13 @@ public class OrderServiceImpl implements OrderService {
         });
 
         order.calculateTotal();
+        Order saved = orderRepository.save(order);
 
-        return orderMapper.toOrderResponseDTO(orderRepository.save(order));
+        // User tracking: mỗi sản phẩm trong đơn = 1 sự kiện PURCHASE (ghi sau khi đơn commit)
+        trackingService.recordServerEvent(TrackingEvents.PURCHASE, email,
+                cartItemsSelected.stream().map(item -> item.getProduct().getProductId()).toList(), "order");
+
+        return orderMapper.toOrderResponseDTO(saved);
     }
 
     @Override
