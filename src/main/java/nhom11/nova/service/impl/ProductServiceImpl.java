@@ -19,6 +19,7 @@ import nhom11.nova.repository.OrderDetailRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.repository.ReviewRepository;
 import nhom11.nova.service.ProductService;
+import nhom11.nova.service.ProductVariantService;
 import nhom11.nova.util.ProductSpecUtil;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -54,7 +55,7 @@ public class ProductServiceImpl implements ProductService {
     private final ApplicationEventPublisher events;
     private final OrderDetailRepository orderDetailRepository;
     private final ReviewRepository reviewRepository;
-    private final ProductVariantHelper variantHelper;
+    private final ProductVariantService variantService;
 
     @Override
     @Transactional
@@ -89,7 +90,7 @@ public class ProductServiceImpl implements ProductService {
 
         Product saved = productRepository.save(product);
         if (request.variants() != null && !request.variants().isEmpty()) {
-            variantHelper.apply(saved, request.variants());   // tính lại giá / tồn kho theo biến thể
+            variantService.apply(saved, request.variants());   // tính lại giá / tồn kho theo biến thể
             syncStockStatus(saved);
             saved = productRepository.save(saved);
         }
@@ -130,8 +131,8 @@ public class ProductServiceImpl implements ProductService {
         }
         product.setPrice(request.price());
         product.setStock(request.stock());
-        variantHelper.apply(product, request.variants());
-        variantHelper.recalc(product);   // có biến thể: giá / tồn kho lấy từ biến thể, bỏ qua số nhập tay
+        variantService.apply(product, request.variants());
+        variantService.recalc(product);   // có biến thể: giá / tồn kho lấy từ biến thể, bỏ qua số nhập tay
         syncStockStatus(product);
 
         Product saved = productRepository.save(product);
@@ -243,7 +244,7 @@ public class ProductServiceImpl implements ProductService {
                 .specifications(ProductSpecUtil.fromJson(product.getSpecifications()))
                 .averageRating(average)
                 .reviewCount(reviewCount)
-                .variants(variantHelper.list(product.getProductId(), isCurrentUserManager()))
+                .variants(variantService.list(product.getProductId(), isCurrentUserManager()))
                 .createdAt(product.getCreatedAt())
                 .build();
     }

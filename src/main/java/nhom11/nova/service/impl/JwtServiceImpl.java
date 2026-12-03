@@ -106,10 +106,12 @@ public class JwtServiceImpl implements JwtService {
 
     }
 
+    @Override
     public Date extractExpiration(String token) throws ParseException {
         return SignedJWT.parse(token).getJWTClaimsSet().getExpirationTime();
     }
 
+    @Override
     public String extractType(String token) throws ParseException {
         return SignedJWT.parse(token).getJWTClaimsSet().getStringClaim("typ");
     }

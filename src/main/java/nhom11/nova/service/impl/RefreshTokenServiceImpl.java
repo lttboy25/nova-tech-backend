@@ -1,10 +1,10 @@
 package nhom11.nova.service.impl;
 
-
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.entity.RefreshToken;
 import nhom11.nova.entity.User;
 import nhom11.nova.repository.RefreshTokenRepository;
+import nhom11.nova.service.JwtService;
 import nhom11.nova.service.RefreshTokenService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,11 +18,11 @@ import java.util.UUID;
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     private final RefreshTokenRepository refreshTokenRepository;
-    private final JwtServiceImpl jwtServiceImpl;
+    private final JwtService jwtService;
 
     @Override
     public void saveRefreshToken(User user, String token) throws ParseException {
-        String jti = jwtServiceImpl.extractJti(token);
+        String jti = jwtService.extractJti(token);
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .tokenId(jti)
@@ -36,8 +36,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     public boolean isTokenValid(String token) throws ParseException {
-        String jti = jwtServiceImpl.extractJti(token);
-        UUID userId = jwtServiceImpl.extractUserId(token);
+        String jti = jwtService.extractJti(token);
+        UUID userId = jwtService.extractUserId(token);
 
         return refreshTokenRepository.findByTokenId(jti)
                 .map(rt -> !rt.isRevoked()
@@ -49,7 +49,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Override
     @Transactional
     public void revokeToken(String token) throws ParseException {
-        refreshTokenRepository.findByTokenId(jwtServiceImpl.extractJti(token))
+        refreshTokenRepository.findByTokenId(jwtService.extractJti(token))
                 .ifPresent(rt -> { rt.setRevoked(true); refreshTokenRepository.save(rt); });
     }
 

@@ -4,9 +4,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.ai.ConsultRequest;
 import nhom11.nova.dto.ai.ConsultResponse;
-import nhom11.nova.service.impl.ConsultServiceImpl;
-import nhom11.nova.service.impl.ProductIngestionServiceImpl;
 import nhom11.nova.dto.auth.response.Response;
+import nhom11.nova.service.ConsultService;
+import nhom11.nova.service.ProductIngestionService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,12 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AiController {
 
-    private final ConsultServiceImpl consultServiceImpl;
-    private final ProductIngestionServiceImpl ingestionService;
+    private final ConsultService consultService;
+    private final ProductIngestionService ingestionService;
 
     @PostMapping("/consult")
     public Response<ConsultResponse> consult(@Valid @RequestBody ConsultRequest req) {
-        return Response.success("OK", consultServiceImpl.consult(req));
+        return Response.success("OK", consultService.consult(req));
     }
 
     @PostMapping("/admin/reindex")

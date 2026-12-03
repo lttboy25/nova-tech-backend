@@ -9,6 +9,8 @@ import nhom11.nova.entity.Shipping;
 import nhom11.nova.enums.PaymentMethod;
 import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.repository.OrderRepository;
+import nhom11.nova.service.EmailService;
+import nhom11.nova.service.OrderMailService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Email xác nhận đơn hàng (văn bản thuần, gửi bất đồng bộ qua EmailServiceImpl.send – @Async).
+ * Email xác nhận đơn hàng (văn bản thuần, gửi bất đồng bộ qua EmailService.send – @Async).
  * Gọi từ PaymentServiceImpl:
  *  - Thẻ tín dụng: sau khi thanh toán thành công.
  *  - COD: ngay sau khi tạo thanh toán (đặt hàng xong, thanh toán khi nhận hàng).
@@ -28,9 +30,9 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class OrderMailServiceImpl {
+public class OrderMailServiceImpl implements OrderMailService {
 
-    private final EmailServiceImpl emailService;
+    private final EmailService emailService;
     private final OrderRepository orderRepository;
 
     @Value("${app.frontend-url:http://localhost:5173}")
@@ -40,6 +42,7 @@ public class OrderMailServiceImpl {
     private static final DateTimeFormatter D = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** payment: bản ghi vừa tạo/cập nhật (truyền vào vì order trong bộ nhớ có thể chưa gắn payment mới). */
+    @Override
     @Transactional(readOnly = true)
     public void sendOrderConfirmation(String orderId, Payment payment) {
         try {
@@ -54,6 +57,7 @@ public class OrderMailServiceImpl {
     }
 
     /** Báo khách đã hoàn tiền khi đơn đã thanh toán bị hủy (gọi sau khi giao dịch hủy đơn commit). */
+    @Override
     @Transactional(readOnly = true)
     public void sendRefundNotice(String orderId, Payment payment) {
         try {

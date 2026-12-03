@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.tracking.dto.TrackingEventRequest;
 import nhom11.nova.tracking.service.TrackingService;
-import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;

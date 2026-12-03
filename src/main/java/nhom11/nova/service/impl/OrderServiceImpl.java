@@ -1,7 +1,6 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-
 import nhom11.nova.dto.order.*;
 import nhom11.nova.entity.*;
 import nhom11.nova.enums.OrderStatus;
@@ -10,7 +9,6 @@ import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.enums.ShippingStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
-import nhom11.nova.mapper.OrderDetailMapper;
 import nhom11.nova.mapper.OrderMapper;
 import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.OrderRepository;
@@ -41,7 +39,6 @@ import java.util.UUID;
 public class OrderServiceImpl implements OrderService {
     private final UserRepository userRepository;
     private final CartRepository cartRepository;
-    private final OrderDetailMapper orderDetailMapper;
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
     private final ProductRepository productRepository;
@@ -159,7 +156,6 @@ public class OrderServiceImpl implements OrderService {
             item.getProduct().updateStock(-item.getQuantity());
             if (variant != null) variant.updateStock(-item.getQuantity());
             cart.removeItem(item);
-            // aiEvents.interaction(item.getProduct().getProductId(), InteractionType.ORDER);
         });
 
         order.calculateTotal();
@@ -386,38 +382,5 @@ public class OrderServiceImpl implements OrderService {
         if (shipping != null && shipping.canTransitionTo(ShippingStatus.CANCELLED)) {
             shipping.updateStatus(ShippingStatus.CANCELLED);
         }
-    }
-
-    @Override
-    @Transactional
-    public OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO req) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        if (req.getQuantity() == null || req.getQuantity() < 1)
-            throw new AppException(ErrorCode.INVALID_QUANTITY);
-
-        Product product = productRepository.findByIdForUpdate(req.getProductId())   // khoá dòng, chống bán lố
-                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_FOUND));
-        if (product.getStatus() == ProductStatus.INACTIVE) throw new AppException(ErrorCode.PRODUCT_DELETED);
-        if (product.getStock() < req.getQuantity()) throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
-        ProductVariant chosen = req.getVariantId() == null ? null
-                : variantRepository.findById(req.getVariantId())
-                        .filter(v -> v.getProduct().getProductId().equals(product.getProductId()))
-                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
-        ProductVariant variant = lockVariant(product, chosen, req.getQuantity());
-
-        Order order = Order.builder().orderId(generateOrderId()).user(user).build();
-        OrderDetail detail = OrderDetail.builder()
-                .product(product).variant(variant).variantName(variant != null ? variant.getName() : null)
-                .quantity(req.getQuantity())
-                .unitPrice(variant != null ? variant.getPrice() : product.getPrice()).build();
-        detail.calculateSubtotal();
-        order.addOrderDetail(detail);
-        product.updateStock(-req.getQuantity());
-        if (variant != null) variant.updateStock(-req.getQuantity());
-        order.calculateTotal();
-
-//        aiEvents.interaction(product.getProductId(), InteractionType.ORDER);
-        return orderMapper.toOrderResponseDTO(orderRepository.save(order));
     }
 }

@@ -14,7 +14,6 @@ import java.util.List;
  */
 public interface OrderService {
     OrderResponseDTO createOrderFromCart(String email, OrderCreateFromCartRequestDTO requestDTO);
-    OrderResponseDTO buyNow(String email, OrderBuyNowRequestDTO requestDTO);
     void cancelOrder(String email, String orderId);
     OrderResponseDTO getOrderDetail(String email, String orderId);
     OrderResponseDTO getOrderDetailByManager(String orderId);

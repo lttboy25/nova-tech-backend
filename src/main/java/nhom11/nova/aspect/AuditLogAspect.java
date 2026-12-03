@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.entity.AuditLog;
 import nhom11.nova.enums.AuditAction;
 import nhom11.nova.repository.AuditLogRepository;
-import nhom11.nova.service.impl.UserServiceImpl;
+import nhom11.nova.service.UserService;
 import nhom11.nova.util.RequestUtils;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class AuditLogAspect {
     private final AuditLogRepository auditLogRepository;
-    private final UserServiceImpl userService;
+    private final UserService userService;
 
     @Around("execution(* nhom11.nova..service.*.create*(..)) || " +
             "execution(* nhom11.nova..service.*.update*(..)) || " +

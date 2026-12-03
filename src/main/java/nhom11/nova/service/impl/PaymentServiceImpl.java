@@ -1,20 +1,21 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import nhom11.nova.dto.PaymentCreateRequest;
+import nhom11.nova.dto.response.PaymentResponse;
+import nhom11.nova.dto.response.ReceiptResponse;
 import nhom11.nova.entity.Order;
-import nhom11.nova.exception.AppException;
-import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.entity.Payment;
 import nhom11.nova.entity.Receipt;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.enums.PaymentMethod;
 import nhom11.nova.enums.PaymentStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.OrderRepository;
-import nhom11.nova.dto.PaymentCreateRequest;
-import nhom11.nova.dto.response.PaymentResponse;
-import nhom11.nova.dto.response.ReceiptResponse;
 import nhom11.nova.repository.PaymentRepository;
 import nhom11.nova.repository.ReceiptRepository;
+import nhom11.nova.service.OrderMailService;
 import nhom11.nova.service.PaymentService;
 import nhom11.nova.util.OrderIdValidator;
 import nhom11.nova.util.SecurityUtils;
@@ -35,7 +36,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final ReceiptRepository receiptRepository;
-    private final OrderMailServiceImpl orderMailService;
+    private final OrderMailService orderMailService;
 
     @Override
     public PaymentResponse createPayment(PaymentCreateRequest request) {

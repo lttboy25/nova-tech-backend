@@ -3,11 +3,10 @@ package nhom11.nova.service.impl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.entity.Product;
-import nhom11.nova.entity.Review;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.repository.ProductRepository;
-import nhom11.nova.repository.ReviewRepository;
 import nhom11.nova.service.ProductEnrichmentService;
+import nhom11.nova.service.ProductIngestionService;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +20,7 @@ import java.util.function.Predicate;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ProductIngestionServiceImpl {
+public class ProductIngestionServiceImpl implements ProductIngestionService {
 
     private final ProductRepository productRepository;
     private final ProductEnrichmentService enrichment;
@@ -35,11 +34,13 @@ public class ProductIngestionServiceImpl {
     private String collectionName;
 
     // Admin gọi: nạp lại TOÀN BỘ
+    @Override
     public int reindexAll() {
         return run(p -> true);
     }
 
     // Lúc khởi động: chỉ nạp sản phẩm CHƯA có trong vector store
+    @Override
     public int indexMissing() {
         Set<String> existing = new HashSet<>();
         mongoTemplate.getCollection(collectionName)
@@ -77,12 +78,11 @@ public class ProductIngestionServiceImpl {
         }
     }
 
+    @Override
     public void index(Product p) {
         String text = p.getName()
                 + ". Loại: " + (p.getCategory() != null ? p.getCategory().getCategoryName() : "")
                 + ". Thương hiệu: " + (p.getBrand() != null ? p.getBrand().getBrandName() : "")
-                + ". Thông số kỹ thuật: " + (p.getSpecifications() != null ? p.getSpecifications() : "")
-                + ". Giá: " + (p.getPrice() != null ? p.getPrice().toString() : "")
                 + ". " + Objects.toString(p.getDescription(), "")
                 + ". " + enrichment.enrich(p);
 
@@ -91,7 +91,8 @@ public class ProductIngestionServiceImpl {
         vectorStore.add(List.of(new Document(id, text, Map.of("productId", id))));
     }
 
-    public void remove(UUID productId) {
+    @Override
+    public void unindex(UUID productId) {
         vectorStore.delete(List.of(productId.toString()));
     }
 }

@@ -6,6 +6,8 @@ import nhom11.nova.dto.ai.ConsultRequest;
 import nhom11.nova.dto.ai.ConsultResponse;
 import nhom11.nova.dto.ai.SearchIntent;
 import nhom11.nova.entity.Product;
+import nhom11.nova.service.ConsultService;
+import nhom11.nova.service.ProductSearchService;
 import nhom11.nova.tracking.service.TrackingService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -19,21 +21,21 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class ConsultServiceImpl implements nhom11.nova.service.ConsultService {
+public class ConsultServiceImpl implements ConsultService {
 
     private final ChatClient chatClient;
-    private final ProductSearchServiceImpl searchService;
+    private final ProductSearchService searchService;
     private final ChatMemory chatMemory;
     private final TrackingService trackingService;
 
-
-    public ConsultServiceImpl(ChatClient.Builder builder, ProductSearchServiceImpl searchService, ChatMemory chatMemory, TrackingService trackingService) {
+public ConsultServiceImpl(ChatClient.Builder builder, ProductSearchService searchService, ChatMemory chatMemory, TrackingService trackingService) {
         this.chatClient = builder.build();
         this.searchService = searchService;
         this.chatMemory = chatMemory;
         this.trackingService = trackingService;
     }
 
+    @Override
     public ConsultResponse consult(ConsultRequest req) {
         String message = req.message();
         String cid = req.conversationId();

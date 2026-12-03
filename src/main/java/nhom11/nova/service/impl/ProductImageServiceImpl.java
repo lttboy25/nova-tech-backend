@@ -85,45 +85,6 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     @Override
     @Transactional
-    public ProductImageResponse uploadImage(UUID productId, MultipartFile file, boolean isPrimary) {
-        Product product = findProduct(productId);
-        if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.INVALID_KEY, "File ảnh trống");
-        }
-        validate(file);
-
-        try {
-            Map<?, ?> result = cloudinary.uploader().upload(
-                    file.getBytes(),
-                    ObjectUtils.asMap("folder", FOLDER, "resource_type", "image"));
-            String publicId = (String) result.get("public_id");
-
-            boolean hasPrimary = product.getImages().stream()
-                    .anyMatch(i -> Boolean.TRUE.equals(i.getIsPrimary()));
-
-            if (isPrimary) {
-                product.getImages().forEach(i -> i.setIsPrimary(false));
-            }
-
-            ProductImage image = ProductImage.builder()
-                    .imageUrl((String) result.get("secure_url"))
-                    .publicId(publicId)
-                    .isPrimary(isPrimary || !hasPrimary)
-                    .product(product)
-                    .build();
-
-            product.getImages().add(image);
-            productRepository.saveAndFlush(image.getProduct());
-
-            return ProductImageResponse.from(image);
-        } catch (IOException e) {
-            log.error("Lỗi upload ảnh đơn: {}", e.getMessage(), e);
-            throw new AppException(ErrorCode.IMAGE_UPLOAD_FAILED, "Không thể tải ảnh lên");
-        }
-    }
-
-    @Override
-    @Transactional
     public void deleteImage(UUID productId, UUID imageId) {
         Product product = findProduct(productId);
         ProductImage target = findImage(product, imageId);
@@ -153,12 +114,6 @@ public class ProductImageServiceImpl implements ProductImageService {
     @Transactional(readOnly = true)
     public List<ProductImageResponse> getImages(UUID productId) {
         return findProduct(productId).getImages().stream().map(ProductImageResponse::from).toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ProductImageResponse> getImagesByProduct(UUID productId) {
-        return getImages(productId); // Tái sử dụng hoặc gọi trực tiếp
     }
 
     /* ---------------- helpers ---------------- */

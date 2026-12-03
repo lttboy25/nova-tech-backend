@@ -20,7 +20,7 @@ public class UserEvent {
     @Id
     private String id;
     private String type;        // VIEW_PRODUCT | SEARCH | ADD_TO_CART
-    private String visitorId;   // id ẩn danh do FE sinh
+    private String visitorId;
     private String userId;      // lấy từ JWT ở backend, KHÔNG tin client
     private String productId;
     private String query;       // đã trim + lowercase

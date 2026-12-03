@@ -1,7 +1,6 @@
 package nhom11.nova.repository;
 
 import nhom11.nova.entity.Receipt;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;

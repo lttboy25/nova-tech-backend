@@ -10,7 +10,7 @@ import nhom11.nova.dto.category.ProductInCategoryResponse;
 import nhom11.nova.enums.CategoryStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
-import nhom11.nova.service.impl.CategoryServiceImpl;
+import nhom11.nova.service.CategoryService;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -25,7 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CategoryController {
 
-    private final CategoryServiceImpl categoryService;
+    private final CategoryService categoryService;
 
     @PreAuthorize("hasRole('MANAGER')")
     @PostMapping

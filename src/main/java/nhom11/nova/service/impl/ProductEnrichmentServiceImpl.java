@@ -2,13 +2,14 @@ package nhom11.nova.service.impl;
 
 import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.entity.Product;
+import nhom11.nova.service.ProductEnrichmentService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 @Slf4j
 @Service
-public class ProductEnrichmentServiceImpl implements nhom11.nova.service.ProductEnrichmentService {
+public class ProductEnrichmentServiceImpl implements ProductEnrichmentService {
 
     private static final String TEMPLATE = """
         Bạn là chuyên gia thiết bị máy tính. Chỉ dựa vào thông tin dưới đây, viết một đoạn

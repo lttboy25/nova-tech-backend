@@ -6,7 +6,7 @@ import nhom11.nova.dto.auth.request.*;
 import nhom11.nova.dto.auth.response.LoginResponse;
 import nhom11.nova.dto.auth.response.Response; // Đổi sang Response mới
 import nhom11.nova.dto.user.UserProfileResponse;
-import nhom11.nova.service.impl.AuthenticationServiceImpl;
+import nhom11.nova.service.AuthenticationService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,7 +16,7 @@ import java.text.ParseException;
 @RequiredArgsConstructor
 @RequestMapping("/auth")
 public class AuthenticationController {
-    private final AuthenticationServiceImpl authenticationService;
+    private final AuthenticationService authenticationService;
 
     @PostMapping("/register")
     public Response<Void> registerCustomer(@Valid @RequestBody RegisterRequest registerRequest) {

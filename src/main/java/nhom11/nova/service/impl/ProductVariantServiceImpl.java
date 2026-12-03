@@ -8,8 +8,9 @@ import nhom11.nova.entity.ProductVariant;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.ProductVariantRepository;
+import nhom11.nova.service.ProductVariantService;
 import nhom11.nova.util.ProductSpecUtil;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -23,15 +24,16 @@ import java.util.stream.Collectors;
  * Biến thể bị bỏ khỏi form: đã có trong đơn hàng -> chỉ ngừng bán (giữ lịch sử), chưa có -> xóa hẳn.
  * Biến thể ngừng bán / bị xóa cũng được gỡ khỏi giỏ hàng của khách.
  */
-@Component
+@Service
 @RequiredArgsConstructor
-public class ProductVariantHelper {
+public class ProductVariantServiceImpl implements ProductVariantService {
 
-    public static final int MAX_VARIANTS = 50;
+    private static final int MAX_VARIANTS = 50;
 
     private final ProductVariantRepository variantRepository;
 
     /** variants = null: giữ nguyên. Danh sách rỗng: bỏ hết biến thể (sản phẩm bán như thường). */
+    @Override
     public void apply(Product product, List<VariantRequest> variants) {
         if (variants == null) return;
         if (variants.size() > MAX_VARIANTS) {
@@ -100,6 +102,7 @@ public class ProductVariantHelper {
     }
 
     /** Cập nhật variantCount / stock / price của sản phẩm theo các biến thể đang bán. */
+    @Override
     public void recalc(Product product) {
         if (product.getProductId() == null) return;
         List<ProductVariant> active = variantRepository
@@ -112,14 +115,15 @@ public class ProductVariantHelper {
         product.setPrice(active.stream().map(ProductVariant::getPrice).min(BigDecimal::compareTo).orElse(product.getPrice()));
     }
 
+    @Override
     public List<VariantResponse> list(UUID productId, boolean includeInactive) {
         return variantRepository.findByProduct_ProductIdOrderBySortOrderAscCreatedAtAsc(productId).stream()
                 .filter(v -> includeInactive || Boolean.TRUE.equals(v.getActive()))
-                .map(ProductVariantHelper::toResponse)
+                .map(ProductVariantServiceImpl::toResponse)
                 .toList();
     }
 
-    public static VariantResponse toResponse(ProductVariant v) {
+    private static VariantResponse toResponse(ProductVariant v) {
         return VariantResponse.builder()
                 .variantId(v.getVariantId())
                 .name(v.getName())

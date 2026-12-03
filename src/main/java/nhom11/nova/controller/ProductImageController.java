@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.dto.productImage.ProductImageResponse;
 import nhom11.nova.service.ProductImageService;
-import nhom11.nova.service.impl.ProductImageServiceImpl;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +24,6 @@ import java.util.UUID;
 public class ProductImageController {
 
     private final ProductImageService productImageService;
-    private final ProductImageServiceImpl productImageServiceImpl;
 
     // 1. Tải ảnh lên (nhiều ảnh, phần "images")
     @PreAuthorize("hasRole('MANAGER')")
@@ -33,7 +31,7 @@ public class ProductImageController {
     public Response<List<ProductImageResponse>> addImages(
             @PathVariable("productId") UUID productId,
             @RequestPart("images") List<MultipartFile> images) {
-        return Response.success("Tải ảnh sản phẩm thành công", productImageServiceImpl.addImages(productId, images));
+        return Response.success("Tải ảnh sản phẩm thành công", productImageService.addImages(productId, images));
     }
 
     // 2. Đặt ảnh đại diện
@@ -41,7 +39,7 @@ public class ProductImageController {
     public Response<List<ProductImageResponse>> setPrimary(
             @PathVariable("productId") UUID productId,
             @PathVariable("imageId") UUID imageId) {
-        return Response.success("Đặt ảnh đại diện thành công", productImageServiceImpl.setPrimary(productId, imageId));
+        return Response.success("Đặt ảnh đại diện thành công", productImageService.setPrimary(productId, imageId));
     }
 
     // 3. Xóa ảnh
@@ -56,7 +54,7 @@ public class ProductImageController {
     @GetMapping
     public Response<List<ProductImageResponse>> getImages(
             @PathVariable("productId") UUID productId) {
-        return Response.success("Lấy ảnh sản phẩm thành công", productImageServiceImpl.getImages(productId));
+        return Response.success("Lấy ảnh sản phẩm thành công", productImageService.getImages(productId));
     }
 
 }

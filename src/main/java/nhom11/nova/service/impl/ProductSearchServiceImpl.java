@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import nhom11.nova.entity.Product;
 import nhom11.nova.enums.ProductStatus;
 import nhom11.nova.repository.ProductRepository;
+import nhom11.nova.service.ProductSearchService;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -16,7 +17,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ProductSearchServiceImpl implements nhom11.nova.service.ProductSearchService {
+public class ProductSearchServiceImpl implements ProductSearchService {
 
     private final VectorStore vectorStore;
     private final ProductRepository productRepository;

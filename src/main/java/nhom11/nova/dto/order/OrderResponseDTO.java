@@ -1,7 +1,6 @@
 package nhom11.nova.dto.order;
 
 import lombok.*;
-import nhom11.nova.entity.OrderDetail;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.enums.PaymentMethod;
 import nhom11.nova.enums.PaymentStatus;

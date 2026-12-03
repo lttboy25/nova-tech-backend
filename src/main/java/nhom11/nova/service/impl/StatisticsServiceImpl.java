@@ -6,17 +6,16 @@ import nhom11.nova.entity.Order;
 import nhom11.nova.entity.OrderDetail;
 import nhom11.nova.enums.OrderStatus;
 import nhom11.nova.enums.PaymentStatus;
+import nhom11.nova.enums.RevenuePeriod;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
+import nhom11.nova.repository.OrderDetailRepository;
 import nhom11.nova.repository.OrderRepository;
 import nhom11.nova.repository.PaymentRepository;
 import nhom11.nova.repository.ProductRepository;
-import nhom11.nova.enums.RevenuePeriod;
-import nhom11.nova.repository.OrderDetailRepository;
 import nhom11.nova.service.StatisticsService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,8 +41,7 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final PaymentRepository paymentRepository;
     private record DateRange(LocalDateTime start, LocalDateTime endExclusive) {}
 
-
-    /**
+/**
      * Đơn được tính doanh thu (dùng chung cho mọi API thống kê doanh thu/bán chạy):
      * không bị hủy VÀ (đã giao hoặc đã thanh toán thành công).
      * Phải khớp với điều kiện WHERE trong OrderDetailRepository.
@@ -183,8 +181,7 @@ public class StatisticsServiceImpl implements StatisticsService {
                 .collect(Collectors.toList());
     }
 
-
-    @Override
+@Override
     @Transactional(readOnly = true)
     public List<GroupRevenueResponse> getRevenueByBrand(LocalDate from, LocalDate to) {
         DateRange r = resolveRange(from, to);

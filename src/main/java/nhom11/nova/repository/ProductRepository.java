@@ -3,7 +3,6 @@ package nhom11.nova.repository;
 import jakarta.persistence.LockModeType;
 import nhom11.nova.entity.Product;
 import nhom11.nova.enums.ProductStatus;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -43,7 +42,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @EntityGraph(attributePaths = {"brand", "category", "images"})
     Optional<Product> findWithDetailsByProductId(UUID productId);
 
-    Page<Product> findByStatusNot(ProductStatus status, Pageable pageable);
     @Override
     Page<Product> findAll(Pageable pageable);
 
@@ -75,5 +73,4 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("select p from Product p where p.productId = :id")
     Optional<Product> findByIdForUpdate(@Param("id") UUID id);
     Long countByCategory_CategoryId(UUID categoryId);
-    List<Product> findProductsByCategory_CategoryId(UUID id);
 }

@@ -2,7 +2,6 @@ package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.repository.UserRepository;
-import nhom11.nova.service.UserDetailServiceCustomize;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -10,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class UserDetailServiceCustomizeImpl implements UserDetailsService, UserDetailServiceCustomize {
+public class UserDetailServiceCustomizeImpl implements UserDetailsService {
 
     private final UserRepository userRepository;
 

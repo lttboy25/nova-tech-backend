@@ -1,9 +1,7 @@
 package nhom11.nova.dto.order;
 
 import lombok.*;
-import nhom11.nova.entity.User;
 import nhom11.nova.enums.OrderStatus;
-
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;

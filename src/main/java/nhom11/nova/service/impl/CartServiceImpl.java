@@ -1,7 +1,6 @@
 package nhom11.nova.service.impl;
 
 import lombok.RequiredArgsConstructor;
-
 import nhom11.nova.dto.cart.CartResponseDTO;
 import nhom11.nova.entity.Cart;
 import nhom11.nova.entity.CartItem;
@@ -9,18 +8,17 @@ import nhom11.nova.entity.Product;
 import nhom11.nova.entity.ProductVariant;
 import nhom11.nova.entity.User;
 import nhom11.nova.enums.ProductStatus;
+import nhom11.nova.exception.AppException;
+import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.mapper.CartMapper;
 import nhom11.nova.repository.CartRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.repository.ProductVariantRepository;
 import nhom11.nova.repository.UserRepository;
 import nhom11.nova.service.CartService;
-import nhom11.nova.exception.AppException;
-import nhom11.nova.exception.ErrorCode;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -112,7 +110,6 @@ public class CartServiceImpl implements CartService {
                     .build();
             cart.addItem(cartItem);
         }
-//        aiEvents.interaction(productId, InteractionType.ADD_TO_CART);
         return cartMapper.toResponseDTO(cartRepository.save(cart));
     }
 

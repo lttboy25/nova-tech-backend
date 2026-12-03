@@ -4,19 +4,16 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.category.CategoryCreateRequest;
 import nhom11.nova.dto.category.CategoryResponse;
 import nhom11.nova.dto.category.CategoryUpdateInfoRequest;
-import nhom11.nova.dto.category.CategoryUpdateStatus;
 import nhom11.nova.dto.category.ProductInCategoryResponse;
 import nhom11.nova.entity.Category;
 import nhom11.nova.entity.Product;
 import nhom11.nova.enums.CategoryStatus;
 import nhom11.nova.enums.ProductStatus;
-import nhom11.nova.enums.UserRole;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.CategoryRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.service.CategoryService;
-import nhom11.nova.service.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,7 +32,6 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
-    private final UserService userService;
 
     @Override
     public CategoryResponse createCategory(CategoryCreateRequest request) {

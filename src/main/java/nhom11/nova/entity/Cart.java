@@ -53,13 +53,6 @@ public class Cart {
         item.setCart(null);
     }
 
-    public void updateQuantity(UUID productId, Integer quantity){
-        cartItems.stream()
-                .filter(item -> item.getProduct().getProductId().equals(productId))
-                .findFirst()
-                .ifPresent(item -> item.setQuantity(quantity));
-    }
-
     public BigDecimal calculateTotal() {
         if(cartItems == null){
             return BigDecimal.ZERO;

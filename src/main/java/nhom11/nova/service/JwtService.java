@@ -19,4 +19,6 @@ public interface JwtService {
     boolean verifyToken(String token) throws ParseException, JOSEException;
 
     Date extractExpiration(String token) throws ParseException;
+
+    String extractType(String token) throws ParseException;
 }

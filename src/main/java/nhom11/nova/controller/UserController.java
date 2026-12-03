@@ -9,7 +9,7 @@ import nhom11.nova.dto.user.UpdateUserStatusRequest;
 import nhom11.nova.dto.user.UserProfileResponse;
 import nhom11.nova.enums.UserRole;
 import nhom11.nova.enums.UserStatus;
-import nhom11.nova.service.impl.UserServiceImpl;
+import nhom11.nova.service.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserServiceImpl userService;
+    private final UserService userService;
 
     @GetMapping("/my")
     public Response<UserProfileResponse> myProfile() {
@@ -64,8 +64,6 @@ public class UserController {
         return Response.success("Xóa tài khoản thành công", null);
     }
 
-    // Khi test, dùng câu lệnh này trong MySQL để lấy UUID:
-    // SELECT BIN_TO_UUID(user_id) AS user_id FROM users LIMIT 1;
     @PreAuthorize("hasRole('MANAGER')")
     @GetMapping("/{id}")
     public Response<UserProfileResponse> getUserById(@PathVariable UUID id) {

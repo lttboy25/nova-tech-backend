@@ -1,14 +1,12 @@
 package nhom11.nova.dto.category;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import nhom11.nova.enums.CategoryStatus;
 import nhom11.nova.util.PatternUtils;
 
 @NoArgsConstructor

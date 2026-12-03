@@ -4,7 +4,6 @@ package nhom11.nova.config;
 import lombok.RequiredArgsConstructor;
 import nhom11.nova.exception.JwtAccessDeniedHandler;
 import nhom11.nova.exception.JwtAuthenticationEntryPoint;
-import nhom11.nova.service.impl.UserDetailServiceCustomizeImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,6 +14,7 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -40,8 +40,6 @@ public class SecurityConfig {
             "/auth/register/verify",
             "/auth/forgot-password",
             "/auth/verify-otp",
-            "/search/**",
-            "/ai/related-products/**",
             "/tracking/**",
     };
 
@@ -50,7 +48,7 @@ public class SecurityConfig {
             "/reviews/product/**"   // xem đánh giá: công khai; viết/sửa/xóa cần đăng nhập
     };
 
-    private final UserDetailServiceCustomizeImpl userDetailsService;
+    private final UserDetailsService userDetailsService;
     private final JwtDecoderConfig jwtDecoderConfig;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
@@ -87,8 +85,7 @@ public class SecurityConfig {
                 "http://127.0.0.1:5173",
                 "http://localhost:*",
                 "http://127.0.0.1:*",
-                "https://*.ngrok-free.dev",
-                "https://nova-tech-shop-six.vercel.app/"
+                "https://*.ngrok-free.dev"
         ));
 
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH"));

@@ -21,10 +21,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ProductImageService {
-    ProductImageResponse uploadImage(UUID productId, MultipartFile file, boolean isPrimary);
     void deleteImage(UUID productId, UUID imageId);
     List<ProductImageResponse> setPrimary(UUID productId, UUID imageId);
-    List<ProductImageResponse> getImagesByProduct(UUID productId);
     List<ProductImageResponse> addImages(UUID productId, List<MultipartFile> files);
     List<ProductImageResponse> getImages(UUID productId);
 }

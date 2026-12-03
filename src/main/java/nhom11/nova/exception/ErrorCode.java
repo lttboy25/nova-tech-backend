@@ -9,7 +9,6 @@ public enum ErrorCode {
     UNAUTHENTICATED(1001, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     UNAUTHORIZED(1002, "You do not have permission", HttpStatus.FORBIDDEN),
     INVALID_TOKEN(1003, "Token is invalid or expired", HttpStatus.UNAUTHORIZED),
-    REFRESH_TOKEN_REVOKED(1004, "Refresh token has been revoked", HttpStatus.UNAUTHORIZED),
     INVALID_CREDENTIALS(1005, "Email or password is incorrect", HttpStatus.UNAUTHORIZED),
     OTP_TOO_SOON(1005, "OTP sent too soon", HttpStatus.TOO_MANY_REQUESTS),
     TOKEN_REQUIRED(1006, "Token is required", HttpStatus.BAD_REQUEST),
@@ -26,7 +25,6 @@ public enum ErrorCode {
     // OTP / Email (12xx)
     OTP_INVALID(1201, "OTP is invalid or expired", HttpStatus.BAD_REQUEST),
     OTP_INCORRECT(1202, "OTP is incorrect", HttpStatus.BAD_REQUEST),
-    EMAIL_SEND_FAILED(1203, "Failed to send email", HttpStatus.INTERNAL_SERVER_ERROR),
     OTP_BLANK(1204, "Missing otp value", HttpStatus.BAD_REQUEST),
 
     // Category (13xx)
@@ -49,9 +47,6 @@ public enum ErrorCode {
     PRODUCT_DELETED(1503, "Product is not available", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_STOCK(1504, "Quantity exceeds available stock", HttpStatus.BAD_REQUEST),
     INVALID_PRICE_RANGE(1505, "Invalid price range", HttpStatus.BAD_REQUEST),
-    IMAGE_NOT_FOUND(1506, "Product image not found", HttpStatus.NOT_FOUND),
-    MAX_IMAGE_COUNT_EXCEEDED(1507, "Maximum number of images exceeded", HttpStatus.BAD_REQUEST),
-    INVALID_IMAGE_FILE(1508, "Only JPEG, PNG, WEBP images are accepted", HttpStatus.BAD_REQUEST),
     IMAGE_TOO_LARGE(1509, "Image exceeds the 5MB limit", HttpStatus.PAYLOAD_TOO_LARGE),
     IMAGE_UPLOAD_FAILED(1510, "Image upload failed", HttpStatus.INTERNAL_SERVER_ERROR),
     VARIANT_NOT_FOUND(1512, "Không tìm thấy phiên bản sản phẩm", HttpStatus.NOT_FOUND),
@@ -87,40 +82,29 @@ public enum ErrorCode {
     INVALID_SORT_FIELD(1901, "Invalid sort field", HttpStatus.BAD_REQUEST),
     INVALID_PAGE_SIZE(1902, "Page must be >= 0 and size between 1 and 100", HttpStatus.BAD_REQUEST),
     INVALID_DATE_RANGE(1903, "Start date must not be after end date", HttpStatus.BAD_REQUEST),
-    INVALID_TEMP(1904, "Invalid price range", HttpStatus.BAD_REQUEST),
-    REASON_REQUIRED(1905, "Reason is required", HttpStatus.BAD_REQUEST),
-    INVALID_STATUS(1906, "Invalid status value", HttpStatus.BAD_REQUEST),
-    NAME_REQUIRED(1907, "Name is required", HttpStatus.BAD_REQUEST),
-    NAME_INVALID_LENGTH(1908, "Name must be between 2 and 100 characters", HttpStatus.BAD_REQUEST),
     EMAIL_REQUIRED(1909, "Email is required", HttpStatus.BAD_REQUEST),
     EMAIL_INVALID(1910, "Email is invalid", HttpStatus.BAD_REQUEST),
     EMAIL_TOO_LONG(1911, "Email must not exceed 255 characters", HttpStatus.BAD_REQUEST),
     PHONE_REQUIRED(1912, "Phone is required", HttpStatus.BAD_REQUEST),
     PASSWORD_REQUIRED(1914, "Password is required", HttpStatus.BAD_REQUEST),
-    PASSWORD_TOO_SHORT(1915, "Password must be at least 6 characters", HttpStatus.BAD_REQUEST),
     PASSWORD_WEAK(1916, "Password must contain uppercase, lowercase, digit and special character",
             HttpStatus.BAD_REQUEST),
-    ROLE_REQUIRED(1917, "Role is required", HttpStatus.BAD_REQUEST),
-    IMAGE_URL_INVALID(1925, "Image URL must start with http:// or https://", HttpStatus.BAD_REQUEST),
     FULLNAME_REQUIRED(1928, "Full name is required", HttpStatus.BAD_REQUEST),
     FULLNAME_INVALID_LENGTH(1929, "Full name must be between 2 and 100 characters", HttpStatus.BAD_REQUEST),
     FULLNAME_INVALID(1930, "Full name contains invalid characters", HttpStatus.BAD_REQUEST),
     ADDRESS_TOO_LONG(1931, "Address must not exceed 255 characters", HttpStatus.BAD_REQUEST),
     PASSWORD_INVALID_LENGTH(1932, "Password must be between 8 and 64 characters", HttpStatus.BAD_REQUEST),
-    OTP_TOO_LONG(1933, "OTP must not exceed 6 characters", HttpStatus.BAD_REQUEST),
     EMAIL_MUST_BE_GMAIL(1934, "Email must end with @gmail.com", HttpStatus.BAD_REQUEST),
     INVALID_IMAGE_URL(1935, "Invalid image url", HttpStatus.BAD_REQUEST),
     PUBLIC_ID_REQUIRED(1936, "Public id is required", HttpStatus.BAD_REQUEST),
     PHONE_INVALID(1937, "Phone number is invalid", HttpStatus.BAD_REQUEST),
     CATEGORY_NAME_INVALID_LENGTH(1938, "Category name must be between 3 and 300 characters", HttpStatus.BAD_REQUEST),
     CATEGORY_NAME_INVALID(1939, "Category name contains invalid characters", HttpStatus.BAD_REQUEST),
-    CATEGORY_STATUS_REQUIRED(1940, "Category status is required", HttpStatus.BAD_REQUEST),
     CATEGORY_DESCRIPTION_INVALID_LENGTH(1941, "Category description max 1000 words", HttpStatus.BAD_REQUEST),
 
     // Shipping (20xx)
     SHIPPING_NOT_FOUND(2001, "Shipping not found", HttpStatus.NOT_FOUND),
     SHIPPING_ALREADY_EXISTS(2002, "Order already has shipping info", HttpStatus.CONFLICT),
-    SHIPPING_INVALID_STATE(2003, "Shipping cannot be updated in its current state", HttpStatus.CONFLICT),
     SHIPPING_INVALID_TRANSITION(2004, "Invalid shipping status transition", HttpStatus.BAD_REQUEST),
     SHIPPING_ORDER_CANCELLED(2005, "Order has been cancelled, shipping cannot be updated", HttpStatus.BAD_REQUEST),
     INVALID_DELIVERY_DATE(2006, "Actual delivery date is invalid", HttpStatus.BAD_REQUEST),
@@ -130,11 +114,6 @@ public enum ErrorCode {
 
     // Fallback
     UNCATEGORIZED_EXCEPTION(9999, "Uncategorized exception", HttpStatus.INTERNAL_SERVER_ERROR),
-
-    // AI (22xx)
-    AI_DRAFT_NOT_FOUND(2201, "Order draft not found or already processed", HttpStatus.CONFLICT),
-    AI_DRAFT_STALE(2202, "Price changed since the draft was prepared, please prepare again", HttpStatus.CONFLICT),
-    AI_RATE_LIMITED(2203, "Too many AI requests, please slow down", HttpStatus.TOO_MANY_REQUESTS),
 
     // Review (23xx)
     REVIEW_NOT_FOUND(2301, "Không tìm thấy đánh giá", HttpStatus.NOT_FOUND),

@@ -4,6 +4,7 @@ import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import nhom11.nova.service.CloudinaryService;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -11,7 +12,7 @@ import java.io.IOException;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class CloudinaryServiceImpl implements nhom11.nova.service.CloudinaryService {
+public class CloudinaryServiceImpl implements CloudinaryService {
     private final Cloudinary cloudinary;
 
     @Override

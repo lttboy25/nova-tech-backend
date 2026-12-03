@@ -13,5 +13,6 @@ public interface ProductIngestionService {
 
     void index(Product p);
 
-    void remove(UUID productId);
+    // Không đặt tên remove*/delete*: AuditLogAspect sẽ ghi nhật ký cho lời gọi chạy nền (không có người dùng)
+    void unindex(UUID productId);
 }

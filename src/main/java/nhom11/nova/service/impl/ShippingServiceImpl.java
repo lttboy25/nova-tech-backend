@@ -166,12 +166,12 @@ public class ShippingServiceImpl implements ShippingService {
         // Bắt đầu giao -> đơn chuyển sang SHIPPING (khách không còn hủy được đơn đang giao)
          // Chỉ đồng bộ từ CONFIRMED (đơn PENDING đã bị chặn ở updateStatus)
          if (shipping.getStatus() == ShippingStatus.SHIPPING
-                                 && order.getStatus() == OrderStatus.CONFIRMED) {
-             order.setStatus(OrderStatus.SHIPPING);
+                                 && order.getStatus() == nhom11.nova.enums.OrderStatus.CONFIRMED) {
+             order.setStatus(nhom11.nova.enums.OrderStatus.SHIPPING);
              orderRepository.save(order);
          }
         if (shipping.getStatus() == ShippingStatus.DELIVERED) {
-            order.setStatus(OrderStatus.DELIVERED);
+            order.setStatus(nhom11.nova.enums.OrderStatus.DELIVERED);
             orderRepository.save(order);
             if (order.getPayment() != null
                     && order.getPayment().getStatus() == nhom11.nova.enums.PaymentStatus.UNPAID) {

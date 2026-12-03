@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import nhom11.nova.dto.audit.AuditLogResponse;
 import nhom11.nova.dto.auth.response.Response;
 import nhom11.nova.enums.AuditAction;
-import nhom11.nova.service.impl.AuditLogServiceImpl;
+import nhom11.nova.service.AuditLogService;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @PreAuthorize("hasRole('MANAGER')")
 public class AuditLogController {
 
-    private final AuditLogServiceImpl auditLogService;
+    private final AuditLogService auditLogService;
 
     @GetMapping
     public Response<Page<AuditLogResponse>> getLogs(

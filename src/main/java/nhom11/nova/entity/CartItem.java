@@ -52,12 +52,6 @@ public class CartItem {
             this.quantity++;
     }
 
-    public void decreaseQuantity() {
-        if (this.quantity > 1) {
-            this.quantity--;
-        }
-    }
-
     public BigDecimal calculateSubtotal() {
         return unitPrice.multiply(
                 BigDecimal.valueOf(quantity)

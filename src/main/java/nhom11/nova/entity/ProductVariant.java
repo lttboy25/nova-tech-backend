@@ -70,10 +70,6 @@ public class ProductVariant {
         if (createdAt == null) createdAt = LocalDateTime.now();
     }
 
-    public boolean isSellable() {
-        return Boolean.TRUE.equals(active) && stock != null && stock > 0;
-    }
-
     public void updateStock(int delta) {
         if (stock + delta < 0) throw new IllegalArgumentException("Stock cannot be negative");
         stock += delta;

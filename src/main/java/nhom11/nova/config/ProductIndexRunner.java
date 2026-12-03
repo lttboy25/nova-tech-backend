@@ -2,7 +2,7 @@ package nhom11.nova.config;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import nhom11.nova.service.impl.ProductIngestionServiceImpl;
+import nhom11.nova.service.ProductIngestionService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -16,7 +16,7 @@ import java.util.concurrent.CompletableFuture;
 @ConditionalOnProperty(name = "app.ai.index-on-startup", havingValue = "true")
 public class ProductIndexRunner {
 
-    private final ProductIngestionServiceImpl ingestionService;
+    private final ProductIngestionService ingestionService;
 
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
