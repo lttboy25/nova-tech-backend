@@ -183,16 +183,12 @@ public class OrderServiceImpl implements OrderService {
         if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
             throw new AppException(ErrorCode.ORDER_INVALID_STATE);
         }
-        // Đơn đã thanh toán (thẻ) thì khách không tự hủy được: hệ thống chưa có quy trình hoàn tiền,
-        // khách liên hệ cửa hàng để Manager hủy đơn và hoàn tiền ngoài hệ thống.
-        if (order.getPayment() != null && order.getPayment().getStatus() == PaymentStatus.PAYMENT_SUCCESS) {
-            throw new AppException(ErrorCode.ORDER_INVALID_STATE,
-                    "Đơn hàng đã được thanh toán. Vui lòng liên hệ cửa hàng để hủy đơn và hoàn tiền");
-        }
         order.cancel();
 
         restoreStock(order);     // cộng lại kho sản phẩm và biến thể
         cancelShipping(order);   // khách hủy đơn -> vận đơn đang chờ cũng bị hủy
+        // Đơn đã thanh toán (PENDING/CONFIRMED) -> hoàn tiền tự động; cổng hoàn tiền lỗi -> rollback toàn bộ việc hủy
+        paymentService.refundIfPaid(order);
     }
 
     @Override
@@ -271,6 +267,7 @@ public class OrderServiceImpl implements OrderService {
         if (newStatus == OrderStatus.CANCELLED) {
             restoreStock(order);   // Manager hủy đơn -> hoàn kho giống khi khách tự hủy
             cancelShipping(order); // và hủy luôn vận đơn đang chờ
+            paymentService.refundIfPaid(order); // đơn đã thanh toán -> hoàn tiền
         }
         syncShippingAndPayment(order, newStatus); // giữ vận đơn + thanh toán khớp với đơn
 
@@ -314,6 +311,7 @@ public class OrderServiceImpl implements OrderService {
             if (requestDTO.getNewStatus() == OrderStatus.CANCELLED) {
                 restoreStock(order);   // hủy hàng loạt cũng hoàn kho; lỗi giữa chừng -> rollback toàn bộ
                 cancelShipping(order);
+                paymentService.refundIfPaid(order);
             }
             syncShippingAndPayment(order, requestDTO.getNewStatus());
         });
@@ -404,8 +402,8 @@ public class OrderServiceImpl implements OrderService {
         if (product.getStock() < req.getQuantity()) throw new AppException(ErrorCode.INSUFFICIENT_STOCK);
         ProductVariant chosen = req.getVariantId() == null ? null
                 : variantRepository.findById(req.getVariantId())
-                .filter(v -> v.getProduct().getProductId().equals(product.getProductId()))
-                .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
+                        .filter(v -> v.getProduct().getProductId().equals(product.getProductId()))
+                        .orElseThrow(() -> new AppException(ErrorCode.VARIANT_NOT_FOUND));
         ProductVariant variant = lockVariant(product, chosen, req.getQuantity());
 
         Order order = Order.builder().orderId(generateOrderId()).user(user).build();

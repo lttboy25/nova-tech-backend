@@ -1,5 +1,6 @@
 package nhom11.nova.service;
 
+import nhom11.nova.entity.Order;
 import nhom11.nova.enums.PaymentMethod;
 import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.dto.PaymentCreateRequest;
@@ -23,4 +24,11 @@ public interface PaymentService {
     Page<PaymentResponse> getPayments(PaymentMethod method, PaymentStatus status, Pageable pageable);
 
     ReceiptResponse getReceipt(UUID paymentId);
+
+    /**
+     * Hoàn tiền khi đơn bị hủy (gọi từ OrderServiceImpl, trong cùng giao dịch hủy đơn).
+     * Thanh toán đã PAYMENT_SUCCESS -> REFUNDED; chưa thanh toán -> không làm gì.
+     * @return true nếu đã hoàn tiền
+     */
+    boolean refundIfPaid(Order order);
 }

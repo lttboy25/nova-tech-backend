@@ -9,6 +9,7 @@ import nhom11.nova.enums.PaymentStatus;
 import nhom11.nova.exception.AppException;
 import nhom11.nova.exception.ErrorCode;
 import nhom11.nova.repository.OrderRepository;
+import nhom11.nova.repository.PaymentRepository;
 import nhom11.nova.repository.ProductRepository;
 import nhom11.nova.enums.RevenuePeriod;
 import nhom11.nova.repository.OrderDetailRepository;
@@ -38,6 +39,7 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final OrderRepository orderRepository;
     private final OrderDetailRepository orderDetailRepository;
     private final ProductRepository productRepository;
+    private final PaymentRepository paymentRepository;
     private record DateRange(LocalDateTime start, LocalDateTime endExclusive) {}
 
 
@@ -232,6 +234,9 @@ public class StatisticsServiceImpl implements StatisticsService {
                 .previousOrders(prevOrders)
                 .revenueGrowthPercent(growthPercent(revenue, prevRevenue))
                 .orderGrowthPercent(growthPercent(orders, prevOrders))
+                // Hoàn tiền: không trừ vào doanh thu (đơn hủy vốn đã bị loại), chỉ báo cáo riêng theo ngày hoàn
+                .refundedAmount(paymentRepository.sumRefundedBetween(cur.start(), cur.endExclusive()))
+                .refundedCount(paymentRepository.countRefundedBetween(cur.start(), cur.endExclusive()))
                 .build();
     }
 

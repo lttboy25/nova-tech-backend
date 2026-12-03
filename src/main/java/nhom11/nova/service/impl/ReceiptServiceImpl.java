@@ -62,6 +62,7 @@ public class ReceiptServiceImpl implements ReceiptService {
                 .paymentDate(payment.getPaymentDate())
                 .paymentMethod(payment.getPaymentMethod())
                 .status(payment.getStatus())
+                .refundDate(payment.getRefundDate())
                 .orderId(order.getOrderId())
                 .customerName(order.getUser().getFullName())
                 .customerEmail(order.getUser().getEmail())

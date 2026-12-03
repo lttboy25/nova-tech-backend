@@ -31,6 +31,9 @@ public class Payment {
 
     private LocalDateTime paymentDate;
 
+    /** Thời điểm hoàn tiền (chỉ có khi status = REFUNDED). Thống kê hoàn tiền tính theo ngày này. */
+    private LocalDateTime refundDate;
+
     @Enumerated(EnumType.STRING)
     private PaymentMethod paymentMethod;
 
@@ -77,6 +80,27 @@ public class Payment {
 
     private boolean simulateGateway() {
         // Giả lập cổng thanh toán luôn thành công (demo/không tích hợp cổng thật)
+        return true;
+    }
+
+    /**
+     * Hoàn tiền toàn bộ cho giao dịch đã thanh toán thành công.
+     * Trả về false nếu cổng hoàn tiền từ chối; không đổi trạng thái khi chưa thanh toán.
+     */
+    public boolean refund() {
+        if (this.status != PaymentStatus.PAYMENT_SUCCESS) {
+            return false;
+        }
+        boolean gatewaySuccess = simulateRefundGateway();
+        if (gatewaySuccess) {
+            this.status = PaymentStatus.REFUNDED;
+            this.refundDate = LocalDateTime.now();
+        }
+        return gatewaySuccess;
+    }
+
+    private boolean simulateRefundGateway() {
+        // Giả lập cổng hoàn tiền luôn thành công (demo/không tích hợp cổng thật)
         return true;
     }
 }
