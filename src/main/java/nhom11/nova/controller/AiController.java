@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
+
 @RestController
 @RequestMapping("/ai")
 @RequiredArgsConstructor
@@ -22,8 +24,8 @@ public class AiController {
     private final ProductIngestionService ingestionService;
 
     @PostMapping("/consult")
-    public Response<ConsultResponse> consult(@Valid @RequestBody ConsultRequest req) {
-        return Response.success("OK", consultService.consult(req));
+    public Response<ConsultResponse> consult(Principal principal, @Valid @RequestBody ConsultRequest req) {
+        return Response.success("OK", consultService.consult(req, principal.getName()));
     }
 
     @PostMapping("/admin/reindex")
