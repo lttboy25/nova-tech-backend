@@ -1,0 +1,66 @@
+name: Deploy backend to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: novatech-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Pull, build, and restart
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            'bash -s' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /opt/novatech/backend
+          git pull --ff-only origin main
+          previous_jar=$(mktemp /tmp/novatech-backend-previous.XXXXXX.jar)
+          had_previous_jar=false
+          if [ -f target/nova-0.0.1-SNAPSHOT.jar ]; then
+            cp target/nova-0.0.1-SNAPSHOT.jar "$previous_jar"
+            had_previous_jar=true
+          fi
+          restore_previous() {
+            if [ "$had_previous_jar" = true ]; then
+              cp "$previous_jar" target/nova-0.0.1-SNAPSHOT.jar
+              systemctl restart novatech-backend
+            fi
+            rm -f "$previous_jar"
+          }
+          trap restore_previous ERR
+          chmod +x mvnw
+          ./mvnw -B -DskipTests package
+          systemctl restart novatech-backend
+          for attempt in $(seq 1 24); do
+            if curl -fsS -o /dev/null http://127.0.0.1:3636/api/categories; then
+              echo 'NovaTech API is healthy'
+              rm -f "$previous_jar"
+              exit 0
+            fi
+            sleep 5
+          done
+          journalctl -u novatech-backend -n 60 --no-pager
+          echo 'Health check failed; restoring the previous JAR if available'
+          exit 1
+          REMOTE
